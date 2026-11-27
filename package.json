@@ -8,6 +8,7 @@
     "build": "next build",
     "android:sync": "cap sync android",
     "android:apk": "cap sync android && cd android && gradlew.bat assembleDebug",
+    "android:release": "cap sync android && cd android && gradlew.bat bundleRelease",
     "start": "next start",
     "test": "vitest run",
     "test:unit": "vitest run tests/unit",
