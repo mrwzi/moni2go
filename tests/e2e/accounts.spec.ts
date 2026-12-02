@@ -1391,6 +1391,9 @@ test("adds and prioritizes a recurring household bill", async ({ page }) => {
   await remainingBillOccurrence.click();
   await page.getByLabel("Amount").fill("300");
   await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Record expense" }),
+  ).toBeHidden();
   await page.goto("/");
   await expect(page.getByText(longPaymentName)).toHaveCount(0);
   await expect(

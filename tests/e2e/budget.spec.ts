@@ -20,6 +20,9 @@ test("allocates account money and keeps the review focused", async ({
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Current value").fill("1000");
   await page.getByRole("button", { name: "Save account" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "What is the balance?" }),
+  ).toBeHidden();
 
   await page.getByRole("button", { name: "+ Account" }).click();
   await page.getByRole("button", { name: "Money I owe" }).click();
@@ -27,6 +30,9 @@ test("allocates account money and keeps the review focused", async ({
   await page.getByLabel("Current amount owed").fill("420");
   await page.getByLabel("Required payment amount").fill("35");
   await page.getByRole("button", { name: "Save account" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "What is the balance?" }),
+  ).toBeHidden();
 
   await page.goto("/plan");
   await expect(page.getByText("Step 1 of 15")).toBeVisible();
