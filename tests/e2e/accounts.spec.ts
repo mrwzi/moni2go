@@ -1238,6 +1238,7 @@ test("home spending and outlook stay readable from 320px through desktop", async
   await chooseMoneyOption(page, "What was it for?", "Restaurants / eating out");
   await expense.getByLabel("Amount").fill("25");
   await expense.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(expense).toBeHidden();
   await page.goto("/");
 
   for (const width of [320, 360, 375, 390, 430, 768, 1280]) {
