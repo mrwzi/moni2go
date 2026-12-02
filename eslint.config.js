@@ -10,6 +10,7 @@ export default tseslint.config(
       ".next",
       "playwright-report",
       "test-results",
+      "android",
       "eslint.config.js",
       "postcss.config.mjs",
     ],

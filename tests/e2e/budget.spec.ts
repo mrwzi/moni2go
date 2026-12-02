@@ -171,6 +171,9 @@ test("shows current spending separately from completed-month averages", async ({
   await chooseMoneyOption(page, "What was it for?", "Groceries");
   await page.getByLabel("Amount").fill("75");
   await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Record expense" }),
+  ).toBeHidden();
 
   await page.goto("/plan");
   await page
@@ -247,6 +250,9 @@ test("shows current spending separately from completed-month averages", async ({
   await chooseMoneyOption(page, "What was it for?", "Restaurants / eating out");
   await page.getByLabel("Amount").fill("145");
   await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Record expense" }),
+  ).toBeHidden();
 
   await page.goto("/plan");
   const restaurants = page

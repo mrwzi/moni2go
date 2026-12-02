@@ -4,4 +4,5 @@ dist
 .next
 playwright-report
 test-results
+android
 package-lock.json

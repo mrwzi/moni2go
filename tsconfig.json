@@ -34,6 +34,7 @@
     "tests/**/*.ts",
     "tests/**/*.tsx",
     "next.config.ts",
+    "capacitor.config.ts",
     "proxy.ts",
     "playwright.config.ts",
     "eslint.config.js",
