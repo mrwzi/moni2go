@@ -3,7 +3,7 @@ import type { WorkspaceId } from "../domain/types";
 
 /**
  * The physical database name is intentionally retained from the original
- * FinScope release. Renaming it would strand existing browser-local financial
+ * moni2go release. Renaming it would strand existing browser-local financial
  * workspaces in a different IndexedDB database.
  */
 export const LEGACY_INDEXEDDB_NAME = "finscope";
