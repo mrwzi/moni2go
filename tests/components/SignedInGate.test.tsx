@@ -21,19 +21,19 @@ describe("SignedInGate", () => {
   it.each([
     [
       "home",
-      "Sign in to see your money.",
-      "View a sample",
+      "Make your money make sense.",
+      "Explore the demo",
       "signed-out-card--home",
     ],
     [
       "accounts",
-      "Your accounts are private",
+      "See the whole picture.",
       "View sample accounts",
       "signed-out-card--accounts",
     ],
     [
       "plan",
-      "Your plan is private",
+      "Give every dollar a direction.",
       "View sample plan",
       "signed-out-card--plan",
     ],
@@ -59,19 +59,17 @@ describe("SignedInGate", () => {
     },
   );
 
-  it("uses the same compact structure for Accounts and Plan", () => {
+  it("shows distinct examples for Accounts and Plan", () => {
     const accounts = render(
       <SignedInGate variant="accounts">Accounts</SignedInGate>,
     ).container.firstElementChild;
     const plan = render(<SignedInGate variant="plan">Plan</SignedInGate>)
       .container.firstElementChild;
 
-    expect(accounts).toHaveClass("signed-out-card--compact");
-    expect(plan).toHaveClass("signed-out-card--compact");
-    expect(accounts?.children.length).toBe(plan?.children.length);
-    expect(
-      Array.from(accounts?.children ?? [], (element) => element.className),
-    ).toEqual(Array.from(plan?.children ?? [], (element) => element.className));
+    expect(accounts).toHaveTextContent("Everyday account");
+    expect(accounts).not.toHaveTextContent("Monthly money to plan");
+    expect(plan).toHaveTextContent("Monthly money to plan");
+    expect(plan).not.toHaveTextContent("Everyday account");
   });
 
   it("lets signed-out visitors preview the Home flow without saving data", () => {
@@ -83,11 +81,11 @@ describe("SignedInGate", () => {
 
     expect(
       screen.getByRole("region", { name: "How moni2go works" }),
-    ).toHaveTextContent("Add what you have");
+    ).toHaveTextContent("See it together");
     fireEvent.click(screen.getByRole("button", { name: "Show step 3" }));
     expect(
       screen.getByRole("region", { name: "How moni2go works" }),
-    ).toHaveTextContent("See your next move");
+    ).toHaveTextContent("Know your next move");
   });
 
   it("shows private content after authentication", () => {

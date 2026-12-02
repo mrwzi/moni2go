@@ -18,39 +18,46 @@ test.describe("signed-out Home, Accounts, and Plan pages", () => {
 
   test("shows page-specific copy and working actions", async ({ page }) => {
     await page.goto("/");
-    await waitForSignedOutCard(page, "Sign in to see your money.");
-    await expect(page.getByText("Private workspace")).toBeVisible();
+    await waitForSignedOutCard(page, "Make your money make sense.");
+    await expect(
+      page.getByRole("region", { name: "How moni2go works" }),
+    ).toBeVisible();
     await page.getByRole("link", { name: "Sign in or create account" }).click();
     await expect(page).toHaveURL(/\/auth$/);
 
     await page.goto("/accounts");
-    await waitForSignedOutCard(page, "Your accounts are private");
+    await waitForSignedOutCard(page, "See the whole picture.");
+    await expect(
+      page.getByRole("region", { name: "Sample accounts preview" }),
+    ).toContainText("Everyday account");
     await page.getByRole("link", { name: "View sample accounts" }).click();
     await expect(page).toHaveURL(/\/explore$/);
 
     await page.goto("/plan");
-    await waitForSignedOutCard(page, "Your plan is private");
+    await waitForSignedOutCard(page, "Give every dollar a direction.");
+    await expect(
+      page.getByRole("region", { name: "Sample plan preview" }),
+    ).toContainText("Monthly money to plan");
     await expect(
       page.getByRole("link", { name: "View sample plan" }),
     ).toHaveAttribute("href", "/explore");
   });
 
   for (const width of [320, 360, 375, 390, 412, 430] as const) {
-    test(`keeps Accounts and Plan stable without overflow at ${String(width)}px`, async ({
+    test(`keeps signed-out pages usable without overflow at ${String(width)}px`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 800 });
-      const cardBoxes = [];
 
       for (const destination of [
         {
           path: "/accounts",
-          heading: "Your accounts are private",
+          heading: "See the whole picture.",
           active: "Accounts",
         },
         {
           path: "/plan",
-          heading: "Your plan is private",
+          heading: "Give every dollar a direction.",
           active: "Plan",
         },
       ] as const) {
@@ -58,10 +65,12 @@ test.describe("signed-out Home, Accounts, and Plan pages", () => {
         const card = await waitForSignedOutCard(page, destination.heading);
         const box = await card.boundingBox();
         if (!box) throw new Error(`${destination.path} card was not visible.`);
-        cardBoxes.push(box);
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+        await expect(page.locator(".mobile-navigation")).toBeHidden();
         await expect(
           page
-            .getByRole("navigation", { name: "App navigation" })
+            .getByRole("navigation", { name: "Explore moni2go" })
             .getByRole("link", { name: destination.active }),
         ).toHaveAttribute("aria-current", "page");
 
@@ -73,18 +82,6 @@ test.describe("signed-out Home, Accounts, and Plan pages", () => {
           dimensions.clientWidth,
         );
       }
-
-      const [accountsBox, planBox] = cardBoxes;
-      if (!accountsBox || !planBox)
-        throw new Error("Both signed-out cards must be measurable.");
-      expect(Math.abs(accountsBox.x - planBox.x)).toBeLessThanOrEqual(1);
-      expect(Math.abs(accountsBox.y - planBox.y)).toBeLessThanOrEqual(1);
-      expect(Math.abs(accountsBox.width - planBox.width)).toBeLessThanOrEqual(
-        1,
-      );
-      expect(Math.abs(accountsBox.height - planBox.height)).toBeLessThanOrEqual(
-        1,
-      );
     });
   }
 
@@ -95,13 +92,10 @@ test.describe("signed-out Home, Accounts, and Plan pages", () => {
     ]) {
       await page.setViewportSize(viewport);
       await page.goto("/accounts");
-      const card = await waitForSignedOutCard(
-        page,
-        "Your accounts are private",
-      );
+      const card = await waitForSignedOutCard(page, "See the whole picture.");
       const box = await card.boundingBox();
       if (!box) throw new Error("The Accounts card was not visible.");
-      expect(box.width).toBeLessThanOrEqual(544);
+      expect(box.width).toBeLessThanOrEqual(1120);
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
     }
@@ -109,9 +103,9 @@ test.describe("signed-out Home, Accounts, and Plan pages", () => {
 
   test("has no automated accessibility violations", async ({ page }) => {
     for (const destination of [
-      { path: "/", heading: "Sign in to see your money." },
-      { path: "/accounts", heading: "Your accounts are private" },
-      { path: "/plan", heading: "Your plan is private" },
+      { path: "/", heading: "Make your money make sense." },
+      { path: "/accounts", heading: "See the whole picture." },
+      { path: "/plan", heading: "Give every dollar a direction." },
     ] as const) {
       await page.goto(destination.path);
       await waitForSignedOutCard(page, destination.heading);

@@ -68,6 +68,9 @@ jobs:
       - name: Run Playwright tests
         run: npm run test:e2e
 
+      - name: Check signed-out previews
+        run: PLAYWRIGHT_SIGNED_OUT=1 npx playwright test tests/e2e/signed-out-pages.spec.ts
+
       - name: Upload failure report
         if: failure()
         uses: actions/upload-artifact@v4
