@@ -230,6 +230,8 @@ function MoneyPlanContent() {
   const [stepError, setStepError] = useState<string | null>(null);
   const [editingPlan, setEditingPlan] = useState(false);
   const [editingAllPlan, setEditingAllPlan] = useState(false);
+  const [focusPlanCategory, setFocusPlanCategory] =
+    useState<PlanCategoryKey | null>(null);
   const restoredPlan = useRef(false);
   const savingPlan = useRef(false);
   const editSnapshot = useRef<Record<string, string> | null>(null);
@@ -466,6 +468,7 @@ function MoneyPlanContent() {
       await save({ ...workspace, allocationRules, updatedAt: now });
       setMessage("Plan saved — nice work.");
       editSnapshot.current = null;
+      setFocusPlanCategory(null);
       setEditingPlan(false);
       setEditingAllPlan(false);
       if (incomeToPlanCents !== null) router.replace("/plan");
@@ -588,6 +591,35 @@ function MoneyPlanContent() {
                 <span style={{ width: `${progressPercent.toFixed(1)}%` }} />
               </div>
             )}
+          {isConsumption && displayedCents === 0 && (
+            <button
+              className="plan-set-limit"
+              type="button"
+              onClick={() => {
+                const suggestedAmount =
+                  history.historicalMonthlyAverageCents !== null &&
+                  history.historicalMonthlyAverageCents > 0
+                    ? history.historicalMonthlyAverageCents
+                    : null;
+                editSnapshot.current = { ...amounts };
+                setAmounts((current) => ({
+                  ...current,
+                  [category]:
+                    suggestedAmount !== null
+                      ? (suggestedAmount / 100).toFixed(2)
+                      : (current[category] ?? ""),
+                }));
+                setFocusPlanCategory(category);
+                setMessage(null);
+                setEditingAllPlan(true);
+              }}
+            >
+              {history.historicalMonthlyAverageCents !== null &&
+              history.historicalMonthlyAverageCents > 0
+                ? `Use ${history.completedMonthCount === 1 ? "last month’s" : "typical"} ${formatCad(history.historicalMonthlyAverageCents)} as a starting limit`
+                : "Set a monthly limit"}
+            </button>
+          )}
         </div>
         <strong>
           {isConsumption && displayedCents === 0
@@ -619,6 +651,7 @@ function MoneyPlanContent() {
               onClick={() => {
                 setAmounts(editSnapshot.current ?? amounts);
                 editSnapshot.current = null;
+                setFocusPlanCategory(null);
                 setEditingAllPlan(false);
                 setMessage(null);
               }}
@@ -640,6 +673,7 @@ function MoneyPlanContent() {
                     inputMode="decimal"
                     aria-label={`${BUDGET_CATEGORIES[category]} amount`}
                     value={amounts[category] ?? ""}
+                    autoFocus={focusPlanCategory === category}
                     onChange={(event) => {
                       setAmounts((current) => ({
                         ...current,

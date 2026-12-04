@@ -4500,6 +4500,25 @@ main {
   text-align: left;
 }
 
+.plan-set-limit {
+  justify-self: start;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.45rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--accent-soft);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+
+.plan-set-limit:hover {
+  background: var(--surface-soft);
+}
+
 .plan-inactive-categories {
   margin-top: 0.7rem;
   border-top: 1px solid var(--line);
