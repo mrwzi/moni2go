@@ -109,6 +109,11 @@ test.describe("signed-out Home, Accounts, and Plan pages", () => {
     ] as const) {
       await page.goto(destination.path);
       await waitForSignedOutCard(page, destination.heading);
+      await page.locator(".showcase-stage").evaluate(async (element) => {
+        await Promise.all(
+          element.getAnimations().map((animation) => animation.finished),
+        );
+      });
       const results = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
         .analyze();
