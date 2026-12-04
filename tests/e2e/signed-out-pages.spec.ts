@@ -102,6 +102,7 @@ test.describe("signed-out Home, Accounts, and Plan pages", () => {
   });
 
   test("has no automated accessibility violations", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
     for (const destination of [
       { path: "/", heading: "Make your money make sense." },
       { path: "/accounts", heading: "See the whole picture." },
@@ -109,11 +110,6 @@ test.describe("signed-out Home, Accounts, and Plan pages", () => {
     ] as const) {
       await page.goto(destination.path);
       await waitForSignedOutCard(page, destination.heading);
-      await page.locator(".showcase-stage").evaluate(async (element) => {
-        await Promise.all(
-          element.getAnimations().map((animation) => animation.finished),
-        );
-      });
       const results = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
         .analyze();
