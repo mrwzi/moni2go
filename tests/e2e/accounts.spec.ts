@@ -197,7 +197,11 @@ test("requires explicit accounts, keeps account effects accurate, and orders sam
   await dialog.getByLabel("Amount").fill("1");
   await dialog.getByRole("button", { name: "Save", exact: true }).click();
   await expect(dialog.getByRole("alert")).toHaveText("Select an account.");
-  await chooseMoneyOption(page, "Account or card", "Credit card · owed $0.00");
+  await chooseMoneyOption(
+    page,
+    "Account or card",
+    "Credit card · no balance owed",
+  );
   await chooseMoneyOption(page, "Expense type", "Send money to someone");
   await expect(
     dialog.getByRole("combobox", { name: "Account or card" }),
@@ -213,7 +217,9 @@ test("requires explicit accounts, keeps account effects accurate, and orders sam
     await chooseMoneyOption(
       page,
       "Account or card",
-      `Credit card · owed ${owed}`,
+      owed === "$0.00"
+        ? "Credit card · no balance owed"
+        : `Credit card · owed ${owed}`,
     );
     await chooseMoneyOption(page, "Expense type", "Purchase");
     await chooseMoneyOption(
@@ -679,7 +685,11 @@ test("saves a paid-off credit card without inventing debt or a payment", async (
 
   await page.getByRole("button", { name: "Record expense" }).click();
   const spendingDialog = page.getByRole("dialog", { name: "Record expense" });
-  await chooseMoneyOption(page, "Account or card", "Credit card · owed $0.00");
+  await chooseMoneyOption(
+    page,
+    "Account or card",
+    "Credit card · no balance owed",
+  );
   await chooseMoneyOption(page, "Expense type", "Purchase");
   await chooseMoneyOption(page, "What was it for?", "Subscriptions");
   await spendingDialog.getByLabel("Amount").fill("10");
