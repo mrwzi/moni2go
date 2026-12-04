@@ -74,7 +74,6 @@ export function HomeDashboard() {
 function HomeDashboardContent() {
   const { workspace, loading, error } = useFinancialWorkspace();
   const [forecastDays, setForecastDays] = useState<ForecastHorizonDays>(30);
-  const [showAllCategories, setShowAllCategories] = useState(false);
   const [budgetBarsReady, setBudgetBarsReady] = useState(false);
   useEffect(() => {
     setBudgetBarsReady(true);
@@ -225,13 +224,7 @@ function HomeDashboardContent() {
         right.plannedCents > 0 ? right.spentCents / right.plannedCents : 2;
       return rightRatio - leftRatio;
     });
-  const visibleLimitCategories = showAllCategories
-    ? activeLimitCategories
-    : activeLimitCategories.slice(0, 5);
-  const hiddenCategoryCount = Math.max(
-    0,
-    activeLimitCategories.length - visibleLimitCategories.length,
-  );
+  const visibleLimitCategories = activeLimitCategories;
   const savingsPlanCents = workspace.allocationRules
     .filter(
       (rule) =>
@@ -440,19 +433,6 @@ function HomeDashboardContent() {
           <p className="home-limits-empty">
             Set a monthly plan to give every category a clear limit.
           </p>
-        )}
-        {hiddenCategoryCount > 0 && (
-          <button
-            className="home-show-more"
-            type="button"
-            onClick={() => {
-              setShowAllCategories((value) => !value);
-            }}
-          >
-            {showAllCategories
-              ? "Show fewer categories"
-              : `Show all categories (${String(activeLimitCategories.length)})`}
-          </button>
         )}
         {savingsPlanCents > 0 && (
           <div className="home-savings-row">

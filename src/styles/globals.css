@@ -6081,18 +6081,6 @@ main {
   color: var(--danger);
 }
 
-.home-show-more {
-  margin-top: 0.75rem;
-  padding: 0;
-  border: 0;
-  color: var(--brand);
-  background: transparent;
-  font: inherit;
-  font-size: 0.75rem;
-  font-weight: 800;
-  cursor: pointer;
-}
-
 .home-savings-row {
   margin-top: 0.85rem;
   padding-top: 0.75rem;
