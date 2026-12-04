@@ -107,7 +107,9 @@ test("allocates account money and keeps the review focused", async ({
   await expect(page.getByText("Available now")).toBeVisible();
   await expect(page.getByText("Spending budget")).toBeVisible();
   await expect(page.getByText("Total allocated")).toBeVisible();
-  await page.getByRole("button", { name: "Edit monthly plan" }).click();
+  await page
+    .getByRole("button", { name: "Tell us what you usually spend" })
+    .click();
   await expect(page.getByRole("button", { name: "Cancel" })).toBeVisible();
   await page.getByLabel("Housing amount").fill("999");
   await page.getByRole("button", { name: "Cancel" }).click();

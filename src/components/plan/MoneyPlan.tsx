@@ -616,8 +616,8 @@ function MoneyPlanContent() {
             >
               {history.historicalMonthlyAverageCents !== null &&
               history.historicalMonthlyAverageCents > 0
-                ? `Use ${history.completedMonthCount === 1 ? "last month’s" : "typical"} ${formatCad(history.historicalMonthlyAverageCents)} as a starting limit`
-                : "Set a monthly limit"}
+                ? `${history.completedMonthCount === 1 ? "Last month" : "Usually"}: ${formatCad(history.historicalMonthlyAverageCents)} for ${categoryLabel(category).toLowerCase()} — start there?`
+                : `Tell us what you usually spend on ${categoryLabel(category).toLowerCase()}`}
             </button>
           )}
         </div>
@@ -644,7 +644,9 @@ function MoneyPlanContent() {
           aria-labelledby="edit-plan-heading"
         >
           <div className="plan-edit-toolbar">
-            <strong id="edit-plan-heading">Edit monthly plan</strong>
+            <strong id="edit-plan-heading">
+              Tell us what you usually spend
+            </strong>
             <button
               className="button button-secondary"
               type="button"
@@ -660,8 +662,9 @@ function MoneyPlanContent() {
             </button>
           </div>
           <p className="plan-question-help">
-            Change only the categories you need. Your recorded spending stays
-            unchanged.
+            Add your usual monthly amount for each category. When we have past
+            spending, we’ll suggest a starting point. Your recorded transactions
+            stay as they are.
           </p>
           <div className="plan-edit-grid">
             {questionCategories.map((category) => (
@@ -706,7 +709,7 @@ function MoneyPlanContent() {
           <div className="plan-edit-toolbar">
             <strong>
               {editSnapshot.current
-                ? "Edit monthly plan"
+                ? "Change your monthly amounts"
                 : "Create monthly plan"}
             </strong>
             <button
@@ -819,7 +822,7 @@ function MoneyPlanContent() {
                   setEditingAllPlan(true);
                 }}
               >
-                Edit monthly plan
+                Tell us what you usually spend
               </button>
             </header>
             {hasMissingDebtPayments && (
