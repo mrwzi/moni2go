@@ -1093,13 +1093,34 @@ test("records credit-card purchases once and applies payments to both balances",
   await expect(
     page.locator(".account-list > li").filter({ hasText: "Credit card" }),
   ).toContainText("Credit $30.00");
+  await page.getByRole("button", { name: "Move money" }).click();
+  spendingDialog = page.getByRole("dialog", { name: "Move money" });
+  await chooseFirstMoneyOption(page, "From");
+  await chooseMoneyOption(page, "To", "Credit card · credit $30.00");
+  await spendingDialog.getByLabel("Amount").fill("10");
+  await expect(spendingDialog.getByRole("status")).toContainText(
+    "This payment will leave $40.00 as available credit.",
+  );
+  await spendingDialog
+    .getByRole("button", { name: "Save", exact: true })
+    .click();
+  await expect(
+    page.locator(".account-list > li").filter({ hasText: "Chequing" }),
+  ).toContainText("$490.00");
+  await expect(
+    page.locator(".account-list > li").filter({ hasText: "Credit card" }),
+  ).toContainText("Credit $40.00");
+  await page.reload();
+  await expect(
+    page.locator(".account-list > li").filter({ hasText: "Credit card" }),
+  ).toContainText("Credit $40.00");
   const transactions = page.getByRole("region", {
     name: "Recent transactions",
   });
   await expect(transactions.getByText("Groceries")).toBeVisible();
   await expect(
     transactions.getByText("Card payment", { exact: true }),
-  ).toBeVisible();
+  ).toHaveCount(2);
 });
 
 test("moves money between tracked accounts and into savings without changing spending", async ({

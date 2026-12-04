@@ -75,6 +75,13 @@ const formatBillDueDate = (date: CalendarDate): string => {
   }).format(new Date(year, month - 1, day));
 };
 
+function liabilityBalanceLabel(account: LiabilityAccount): string {
+  if (account.currentBalanceCents < 0)
+    return `credit ${formatCad(Math.abs(account.currentBalanceCents))}`;
+  if (account.currentBalanceCents === 0) return "no balance owed";
+  return `owed ${formatCad(account.currentBalanceCents)}`;
+}
+
 export function QuickActivityDialog({
   kind,
   accounts,
@@ -103,8 +110,12 @@ export function QuickActivityDialog({
       account.status === "active" &&
       (account.type === "credit-card" || account.type === "line-of-credit"),
   );
-  const activeDebts = liabilityAccounts.filter(
-    (account) => account.status === "active" && account.currentBalanceCents > 0,
+  const transferDebtDestinations = liabilityAccounts.filter(
+    (account) =>
+      account.status === "active" &&
+      (account.currentBalanceCents > 0 ||
+        account.type === "credit-card" ||
+        account.type === "line-of-credit"),
   );
   const [accountId, setAccountId] = useState("");
   const [amount, setAmount] = useState("");
@@ -133,7 +144,7 @@ export function QuickActivityDialog({
   const destinationAsset = accounts.find(
     (account) => account.id === destinationValue,
   );
-  const destinationDebt = activeDebts.find(
+  const destinationDebt = transferDebtDestinations.find(
     (account) => account.id === destinationValue,
   );
   const paymentAmount = parseV2CadInput(amount);
@@ -320,7 +331,7 @@ export function QuickActivityDialog({
               ...(kind === "expense" && expenseType !== "person-payment"
                 ? creditAccounts.map((account) => ({
                     value: account.id,
-                    label: `${accountLabel(account)} · owed ${formatCad(account.currentBalanceCents)}`,
+                    label: `${accountLabel(account)} · ${liabilityBalanceLabel(account)}`,
                   }))
                 : []),
             ]}
@@ -479,9 +490,9 @@ export function QuickActivityDialog({
                       value: account.id,
                       label: `${accountLabel(account)} · ${formatCad(account.currentValueCents)}`,
                     })),
-                  ...activeDebts.map((account) => ({
+                  ...transferDebtDestinations.map((account) => ({
                     value: account.id,
-                    label: `${accountLabel(account)} · owed ${formatCad(account.currentBalanceCents)}`,
+                    label: `${accountLabel(account)} · ${liabilityBalanceLabel(account)}`,
                   })),
                   {
                     value: UNTRACKED_ACCOUNT_VALUE,
