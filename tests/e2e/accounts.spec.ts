@@ -314,6 +314,14 @@ test("keeps money dialogs consistent and shows only relevant activity fields", a
   await page.getByLabel("Current value").fill("250");
   await page.getByRole("button", { name: "Save account" }).click();
 
+  await page.getByRole("button", { name: "+ Account" }).click();
+  await page
+    .getByLabel("Account type", { exact: true })
+    .selectOption("savings");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByLabel("Current value").fill("75");
+  await page.getByRole("button", { name: "Save account" }).click();
+
   await page.getByRole("button", { name: "Add income" }).click();
   const addMoney = page.getByRole("dialog", { name: "Add income" });
   const addMoneyBox = await addMoney.boundingBox();
@@ -359,16 +367,30 @@ test("keeps money dialogs consistent and shows only relevant activity fields", a
     expect(Math.abs(repeatedBox.y - menuBox.y)).toBeLessThan(1);
     await page.keyboard.press("Escape");
   }
+  await chooseMoneyOption(page, "Account or card", "Chequing · $250.00");
+  await chooseMoneyOption(page, "Expense type", "Purchase");
+  await activity.getByLabel("Amount").fill("47.25");
+  await chooseMoneyOption(page, "Account or card", "Savings · $75.00");
+  await expect(activity.getByLabel("Amount")).toHaveValue("47.25");
   await chooseMoneyOption(page, "Expense type", "Pay a bill");
   await chooseMoneyOption(page, "Bill type", "Record a one-time bill");
   await activity.getByLabel("Bill name").fill("Temporary bill");
   await chooseMoneyOption(page, "Expense type", "Purchase");
   await expect(activity.getByLabel("Bill name")).toHaveCount(0);
+  await expect(activity.getByLabel("Amount")).toHaveValue("47.25");
+  await expect(
+    activity.getByRole("combobox", { name: "What was it for?" }),
+  ).toContainText("Groceries");
   await expect(
     activity.getByRole("combobox", { name: "Saved bill" }),
   ).toHaveCount(0);
+  await chooseMoneyOption(page, "Expense type", "Pay a bill");
+  await chooseMoneyOption(page, "Bill type", "Record a one-time bill");
+  await expect(activity.getByLabel("Bill name")).toHaveValue("Temporary bill");
+  await expect(activity.getByLabel("Amount")).toHaveValue("47.25");
   await typeSelector.click();
   await page.getByRole("option", { name: "Refund", exact: true }).click();
+  await expect(activity.getByLabel("Amount")).toHaveValue("47.25");
   await expect(
     activity.getByRole("combobox", { name: "What was refunded?" }),
   ).toBeVisible();

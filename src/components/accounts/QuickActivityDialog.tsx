@@ -366,18 +366,6 @@ export function QuickActivityDialog({
                 options={EXPENSE_OPTIONS}
                 onChange={(value) => {
                   setExpenseType(value);
-                  setBillPath("");
-                  setBillOccurrence("");
-                  setBillName("");
-                  setAmount("");
-                  setSpendingCategory("groceries");
-                  if (
-                    value === "person-payment" &&
-                    liabilityAccounts.some(
-                      (account) => account.id === accountId,
-                    )
-                  )
-                    setAccountId("");
                   setError(null);
                 }}
               />
@@ -389,9 +377,6 @@ export function QuickActivityDialog({
                   options={BILL_PATH_OPTIONS}
                   onChange={(value) => {
                     setBillPath(value);
-                    setBillOccurrence("");
-                    setBillName("");
-                    setAmount("");
                     setError(null);
                   }}
                 />
