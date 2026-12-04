@@ -1073,10 +1073,20 @@ test("records credit-card purchases once and applies payments to both balances",
   await chooseFirstMoneyOption(page, "From");
   await chooseMoneyOption(page, "To", "Credit card · owed $470.00");
   await spendingDialog.getByLabel("Amount").fill("500");
+  await expect(spendingDialog.getByRole("status")).toContainText(
+    "This payment will leave $30.00 as available credit.",
+  );
   await spendingDialog
     .getByRole("button", { name: "Save", exact: true })
     .click();
 
+  await expect(
+    page.locator(".account-list > li").filter({ hasText: "Chequing" }),
+  ).toContainText("$500.00");
+  await expect(
+    page.locator(".account-list > li").filter({ hasText: "Credit card" }),
+  ).toContainText("Credit $30.00");
+  await page.reload();
   await expect(
     page.locator(".account-list > li").filter({ hasText: "Chequing" }),
   ).toContainText("$500.00");

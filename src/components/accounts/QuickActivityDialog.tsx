@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { formatCad } from "../../domain/money";
+import { parseV2CadInput } from "../../v2/domain/money";
 import type { AccountGroup } from "../../v2/domain/account-groups";
 import type { AssetAccount, LiabilityAccount } from "../../v2/domain/accounts";
 import type {
@@ -135,6 +136,15 @@ export function QuickActivityDialog({
   const destinationDebt = activeDebts.find(
     (account) => account.id === destinationValue,
   );
+  const paymentAmount = parseV2CadInput(amount);
+  const cardOverpaymentCents =
+    destinationDebt &&
+    (destinationDebt.type === "credit-card" ||
+      destinationDebt.type === "line-of-credit") &&
+    paymentAmount.ok &&
+    paymentAmount.cents > destinationDebt.currentBalanceCents
+      ? paymentAmount.cents - destinationDebt.currentBalanceCents
+      : 0;
   const isUntracked = destinationValue === UNTRACKED_ACCOUNT_VALUE;
   const moveTransactionType: ExpenseTransactionType = destinationDebt
     ? "credit-card-payment"
@@ -513,9 +523,27 @@ export function QuickActivityDialog({
               </label>
               {destinationDebt && (
                 <p className="activity-explanation" role="status">
-                  This manually reduces both cash and the tracked debt by the
-                  amount entered. Correct the debt balance later if your lender
-                  reports a different amount.
+                  {destinationDebt.type === "credit-card" ||
+                  destinationDebt.type === "line-of-credit" ? (
+                    <>
+                      This records a payment from cash and reduces the tracked
+                      balance. Any amount above the balance stays on this
+                      account as available credit.
+                      {cardOverpaymentCents > 0 && (
+                        <>
+                          {" "}
+                          This payment will leave{" "}
+                          {formatCad(cardOverpaymentCents)} as available credit.
+                        </>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      This manually reduces both cash and the tracked debt by
+                      the amount entered. Correct the debt balance later if your
+                      lender reports a different amount.
+                    </>
+                  )}
                 </p>
               )}
             </>
