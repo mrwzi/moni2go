@@ -6068,6 +6068,53 @@ main {
   color: var(--muted);
 }
 
+.transaction-history-list > li.transaction-history-adjustments {
+  display: block;
+  padding: 0;
+}
+
+.transaction-history-adjustments > details > summary {
+  display: flex;
+  min-height: 2.8rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.8rem;
+  padding: 0.55rem 0.8rem;
+  color: var(--muted);
+  cursor: pointer;
+  list-style: none;
+}
+
+.transaction-history-adjustments > details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.transaction-history-adjustments > details > summary::before {
+  content: "+";
+  color: var(--brand);
+  font-weight: 800;
+}
+
+.transaction-history-adjustments > details[open] > summary::before {
+  content: "−";
+}
+
+.transaction-history-adjustments > details > summary strong {
+  margin-right: auto;
+  color: var(--ink);
+  font-size: 0.78rem;
+}
+
+.transaction-history-adjustments > details > summary small {
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.transaction-history-adjustment-list {
+  padding: 0 0 0.35rem 0.65rem;
+  border-top: 1px solid var(--line);
+}
+
 @media (max-width: 560px) {
   .transaction-history-list > li.transaction-history-entry {
     grid-template-columns: 1.85rem minmax(0, 1fr) auto;

@@ -242,19 +242,6 @@ export function TransactionHistory({
     if (label === "Bill payment") return "▣";
     return "•";
   };
-  const compactAccountName = (id?: string): string => {
-    if (!id) return "Account not recorded";
-    const account = [
-      ...workspace.assetAccounts,
-      ...workspace.liabilityAccounts,
-    ].find((candidate) => candidate.id === id);
-    if (!account) return "Removed account";
-    const provider = account.groupId
-      ? workspace.accountGroups.find((group) => group.id === account.groupId)
-          ?.name
-      : undefined;
-    return provider ?? account.name;
-  };
   const primaryActivityText = (activity: TransactionActivity): string => {
     if (activity.kind === "income") return activity.record.name;
     const type = eventType(activity.record);
@@ -283,13 +270,7 @@ export function TransactionHistory({
       destination &&
       ["transfer", "savings-contribution", "credit-card-payment"].includes(type)
     ) {
-      const sourceLabel = compactAccountName(activity.record.accountId);
-      const destinationLabel = compactAccountName(destination);
-      const transferLabel =
-        sourceLabel === destinationLabel
-          ? `${accountName(activity.record.accountId)} → ${accountName(destination)}`
-          : `${sourceLabel} → ${destinationLabel}`;
-      return `${transferLabel}${time ? ` · ${time}` : ""}`;
+      return `${accountName(activity.record.accountId)} → ${accountName(destination)}${time ? ` · ${time}` : ""}`;
     }
     return `${accountName(activity.record.accountId)}${time ? ` · ${time}` : ""}`;
   };
@@ -580,7 +561,7 @@ export function TransactionHistory({
       <div className="home-section-heading transaction-history-heading">
         <div>
           <p className="eyebrow">Actual activity</p>
-          <h2 id="transaction-history-heading">Recent transactions</h2>
+          <h2 id="transaction-history-heading">Recent activity</h2>
         </div>
         <MoneySelect
           label="Filter by account"
@@ -598,33 +579,45 @@ export function TransactionHistory({
         />
       </div>
       <p className="transaction-history-note">
-        Transactions can be edited safely. Balance corrections are shown for
-        reference and are not income or spending.
+        Grouped by date. Balance updates are kept separate from income and
+        spending.
       </p>
       {activities.length === 0 ? (
         <p className="empty-state">No activity for this account.</p>
       ) : (
         <div className="transaction-history-groups">
-          {groupedActivities.map((group) => (
-            <section
-              className="transaction-history-group"
-              key={group.date}
-              aria-labelledby={`activity-date-${group.date}`}
-            >
-              <h3 id={`activity-date-${group.date}`}>
-                {readableActivityDate(group.date)}
-              </h3>
-              <ul className="transaction-history-list">
-                {group.activities.map((activity) => {
-                  const time = recordedTime(activity.record.createdAt);
-                  if (activity.kind === "correction") {
-                    const difference =
-                      activity.record.correctedBalanceCents -
-                      activity.record.previousBalanceCents;
+          {groupedActivities.map((group) => {
+            const regularActivities = group.activities.filter(
+              (activity): activity is TransactionActivity =>
+                activity.kind !== "correction",
+            );
+            const corrections = group.activities.filter(
+              (
+                activity,
+              ): activity is Extract<Activity, { kind: "correction" }> =>
+                activity.kind === "correction",
+            );
+            return (
+              <section
+                className="transaction-history-group"
+                key={group.date}
+                aria-labelledby={`activity-date-${group.date}`}
+              >
+                <h3 id={`activity-date-${group.date}`}>
+                  {readableActivityDate(group.date)}
+                </h3>
+                <ul className="transaction-history-list">
+                  {regularActivities.map((activity) => {
+                    const time = recordedTime(activity.record.createdAt);
+                    const type =
+                      activity.kind === "expense"
+                        ? eventType(activity.record)
+                        : null;
+                    const isRefund = type === "refund";
                     return (
                       <li
-                        className="transaction-history-entry is-correction"
-                        key={`correction-${activity.record.id}`}
+                        className="transaction-history-entry"
+                        key={`${activity.kind}-${activity.record.id}`}
                       >
                         <span
                           className="transaction-history-icon"
@@ -633,152 +626,151 @@ export function TransactionHistory({
                           {activityIcon(activity)}
                         </span>
                         <div className="transaction-history-details">
-                          <strong>Balance correction</strong>
+                          <strong title={primaryActivityText(activity)}>
+                            {primaryActivityText(activity)}
+                          </strong>
                           <small
                             className="transaction-history-meta"
-                            title={accountName(activity.record.accountId)}
+                            title={activityMetaText(activity, time)}
                           >
-                            {accountName(activity.record.accountId)}
-                            {time ? ` · ${time}` : ""}
+                            {activityMetaText(activity, time)}
                           </small>
-                          <small className="transaction-history-secondary">
-                            {formatCad(activity.record.previousBalanceCents)} →{" "}
-                            {formatCad(activity.record.correctedBalanceCents)} ·
-                            Not income or spending
-                          </small>
+                          {activity.kind === "expense" &&
+                            type === "credit-card-payment" &&
+                            activity.record.principalAmountCents ===
+                              undefined &&
+                            workspace.liabilityAccounts.some(
+                              (account) =>
+                                account.id ===
+                                  activity.record.relatedAccountId &&
+                                account.type !== "credit-card" &&
+                                account.type !== "line-of-credit",
+                            ) && (
+                              <small>
+                                Debt balance not applied—edit to apply
+                              </small>
+                            )}
                         </div>
                         <div className="transaction-history-summary">
                           <strong className="transaction-history-amount">
-                            {difference > 0 ? "+" : ""}
-                            {formatCad(asV2Cents(difference))}
+                            {isRefund ? "−" : ""}
+                            {formatCad(activity.record.amountCents)}
                           </strong>
+                          <div className="transaction-history-actions">
+                            <button
+                              className="transaction-action-menu-trigger"
+                              type="button"
+                              aria-label={`More actions for ${activity.record.name} transaction`}
+                              aria-haspopup="menu"
+                              aria-expanded={
+                                openActionId ===
+                                `${activity.kind}-${activity.record.id}`
+                              }
+                              onClick={() => {
+                                const id = `${activity.kind}-${activity.record.id}`;
+                                setOpenActionId((current) =>
+                                  current === id ? null : id,
+                                );
+                              }}
+                            >
+                              <span aria-hidden="true">⋯</span>
+                            </button>
+                            {openActionId ===
+                              `${activity.kind}-${activity.record.id}` && (
+                              <div
+                                className="transaction-action-menu"
+                                role="menu"
+                              >
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  onClick={() => {
+                                    setOpenActionId(null);
+                                    startEdit(activity);
+                                  }}
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  role="menuitem"
+                                  className="danger-link"
+                                  onClick={() => {
+                                    setOpenActionId(null);
+                                    setDeleting(activity);
+                                    setError(null);
+                                  }}
+                                >
+                                  Delete
+                                </button>
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </li>
                     );
-                  }
-                  const type =
-                    activity.kind === "expense"
-                      ? eventType(activity.record)
-                      : null;
-                  const isRefund = type === "refund";
-                  const hasDestination =
-                    activity.kind === "expense" &&
-                    Boolean(activity.record.relatedAccountId);
-                  return (
-                    <li
-                      className="transaction-history-entry"
-                      key={`${activity.kind}-${activity.record.id}`}
-                    >
-                      <span
-                        className="transaction-history-icon"
-                        aria-hidden="true"
-                      >
-                        {activityIcon(activity)}
-                      </span>
-                      <div className="transaction-history-details">
-                        <strong title={primaryActivityText(activity)}>
-                          {primaryActivityText(activity)}
-                        </strong>
-                        <small
-                          className="transaction-history-meta"
-                          title={
-                            hasDestination
-                              ? `${accountName(activity.record.accountId)} → ${accountName(activity.record.relatedAccountId)}`
-                              : accountName(activity.record.accountId)
-                          }
-                        >
-                          {activityMetaText(activity, time)}
-                        </small>
-                        {hasDestination && (
-                          <details className="transaction-history-extra">
-                            <summary>Full details</summary>
-                            <div>
-                              <span>
-                                From: {accountName(activity.record.accountId)}
-                              </span>
-                              <span>
-                                To:{" "}
-                                {accountName(activity.record.relatedAccountId)}
-                              </span>
-                            </div>
-                          </details>
-                        )}
-                        {activity.kind === "expense" &&
-                          type === "credit-card-payment" &&
-                          activity.record.principalAmountCents === undefined &&
-                          workspace.liabilityAccounts.some(
-                            (account) =>
-                              account.id === activity.record.relatedAccountId &&
-                              account.type !== "credit-card" &&
-                              account.type !== "line-of-credit",
-                          ) && (
-                            <small>
-                              Debt balance not applied—edit to apply
-                            </small>
-                          )}
-                      </div>
-                      <div className="transaction-history-summary">
-                        <strong className="transaction-history-amount">
-                          {isRefund ? "−" : ""}
-                          {formatCad(activity.record.amountCents)}
-                        </strong>
-                        <div className="transaction-history-actions">
-                          <button
-                            className="transaction-action-menu-trigger"
-                            type="button"
-                            aria-label={`More actions for ${activity.record.name} transaction`}
-                            aria-haspopup="menu"
-                            aria-expanded={
-                              openActionId ===
-                              `${activity.kind}-${activity.record.id}`
-                            }
-                            onClick={() => {
-                              const id = `${activity.kind}-${activity.record.id}`;
-                              setOpenActionId((current) =>
-                                current === id ? null : id,
-                              );
-                            }}
-                          >
-                            <span aria-hidden="true">⋯</span>
-                          </button>
-                          {openActionId ===
-                            `${activity.kind}-${activity.record.id}` && (
-                            <div
-                              className="transaction-action-menu"
-                              role="menu"
-                            >
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={() => {
-                                  setOpenActionId(null);
-                                  startEdit(activity);
-                                }}
+                  })}
+                  {corrections.length > 0 && (
+                    <li className="transaction-history-adjustments">
+                      <details>
+                        <summary>
+                          <strong>
+                            Balance updates ({corrections.length})
+                          </strong>
+                          <small>Reference only · not income or spending</small>
+                        </summary>
+                        <ul className="transaction-history-list transaction-history-adjustment-list">
+                          {corrections.map((activity) => {
+                            const time = recordedTime(
+                              activity.record.createdAt,
+                            );
+                            const difference =
+                              activity.record.correctedBalanceCents -
+                              activity.record.previousBalanceCents;
+                            return (
+                              <li
+                                className="transaction-history-entry is-correction"
+                                key={`correction-${activity.record.id}`}
                               >
-                                Edit
-                              </button>
-                              <button
-                                type="button"
-                                role="menuitem"
-                                className="danger-link"
-                                onClick={() => {
-                                  setOpenActionId(null);
-                                  setDeleting(activity);
-                                  setError(null);
-                                }}
-                              >
-                                Delete
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      </div>
+                                <span
+                                  className="transaction-history-icon"
+                                  aria-hidden="true"
+                                >
+                                  {activityIcon(activity)}
+                                </span>
+                                <div className="transaction-history-details">
+                                  <strong>Balance correction</strong>
+                                  <small className="transaction-history-meta">
+                                    {accountName(activity.record.accountId)}
+                                    {time ? ` · ${time}` : ""}
+                                  </small>
+                                  <small className="transaction-history-secondary">
+                                    {formatCad(
+                                      activity.record.previousBalanceCents,
+                                    )}
+                                    {" → "}
+                                    {formatCad(
+                                      activity.record.correctedBalanceCents,
+                                    )}
+                                  </small>
+                                </div>
+                                <div className="transaction-history-summary">
+                                  <strong className="transaction-history-amount">
+                                    {difference > 0 ? "+" : ""}
+                                    {formatCad(asV2Cents(difference))}
+                                  </strong>
+                                </div>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </details>
                     </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ))}
+                  )}
+                </ul>
+              </section>
+            );
+          })}
         </div>
       )}
       {activities.length > RECENT_ACTIVITY_LIMIT && (
