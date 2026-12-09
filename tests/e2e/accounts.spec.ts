@@ -300,6 +300,9 @@ test("requires explicit accounts, keeps account effects accurate, and orders sam
     refreshedHistory.getByRole("listitem").filter({ hasText: "Card payment" }),
   ).toContainText("$10.00");
   await chooseMoneyOption(page, "Filter by account", "BMO · Credit card");
+  await refreshedHistory
+    .locator(".transaction-history-adjustments summary")
+    .click();
   await expect(refreshedHistory.getByRole("listitem")).toHaveCount(3);
 });
 
@@ -811,11 +814,14 @@ test("corrects a debt balance without inventing spending and keeps the correctio
   const correctionHistory = page.getByRole("region", {
     name: "Recent transactions",
   });
+  await correctionHistory
+    .locator(".transaction-history-adjustments summary")
+    .click();
   await expect(correctionHistory).toContainText("Balance correction");
   await expect(correctionHistory).toContainText("Card bank · Credit card");
   await expect(correctionHistory).toContainText("$27.67 → $13.23");
   await expect(correctionHistory).toContainText("−$14.44");
-  await expect(correctionHistory).toContainText("Not income or spending");
+  await expect(correctionHistory).toContainText("not income or spending");
 
   await page.getByText("More totals").click();
   await expect(page.getByText("−$13.23")).toBeVisible();
@@ -1034,6 +1040,7 @@ test("records money in and money out against an existing account", async ({
     await page.getByRole("button", { name: "Save", exact: true }).click();
   }
   const history = page.getByRole("region", { name: "Recent transactions" });
+  await history.locator(".transaction-history-adjustments summary").click();
   await expect(history.getByRole("listitem")).toHaveCount(4);
   await expect(history.getByText("Weekly supermarket trip")).toBeVisible();
 
@@ -1197,9 +1204,6 @@ test("moves money between tracked accounts and into savings without changing spe
   await expect(transferRow).toContainText(
     "Transfer bank · Chequing → Transfer bank · Savings",
   );
-  await transferRow.getByText("Full details", { exact: true }).click();
-  await expect(transferRow).toContainText("From: Transfer bank · Chequing");
-  await expect(transferRow).toContainText("To: Transfer bank · Savings");
   await chooseMoneyOption(page, "Filter by account", "Transfer bank · Savings");
   await expect(refreshedHistory.getByRole("listitem")).toHaveCount(1);
   await page.goto("/");

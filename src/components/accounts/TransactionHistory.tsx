@@ -561,7 +561,7 @@ export function TransactionHistory({
       <div className="home-section-heading transaction-history-heading">
         <div>
           <p className="eyebrow">Actual activity</p>
-          <h2 id="transaction-history-heading">Recent activity</h2>
+          <h2 id="transaction-history-heading">Recent transactions</h2>
         </div>
         <MoneySelect
           label="Filter by account"
