@@ -202,8 +202,8 @@ export function CommunityBoard() {
       setError("Use 3–20 letters, numbers, or underscores for your nickname.");
       return;
     }
-    if (!userId || !isListed) {
-      setError("Choose to appear on the community board before saving.");
+    if (!userId) {
+      setError("Sign in before joining the community.");
       return;
     }
     setSaving(true);
@@ -230,9 +230,18 @@ export function CommunityBoard() {
       const { error: presenceError } = await client.rpc(
         "touch_community_presence",
       );
-      if (presenceError) throw presenceError;
-      setNotice("Your community profile is updated.");
+      setIsListed(true);
+      setNotice(
+        profile?.is_listed
+          ? "Your sharing settings are saved."
+          : "You’re on the community board. You can hide your profile anytime.",
+      );
       await reload();
+      if (presenceError && showOnline) {
+        setError(
+          "Your profile is saved, but online status could not start yet. You can still use the board.",
+        );
+      }
     } catch (saveError) {
       setError(friendlyCommunityError(saveError));
     } finally {
@@ -389,12 +398,14 @@ export function CommunityBoard() {
         >
           <p className="eyebrow">Your profile</p>
           <h2 id="community-profile-heading">
-            {profile ? "Choose what to share" : "Join on your terms"}
+            {profile?.is_listed
+              ? "Your community profile"
+              : "Join the community"}
           </h2>
           <p className="community-section-copy">
-            Only a nickname and the sharing options you choose can appear here.
-            Your accounts, transactions, budgets, and dollar amounts are never
-            shown.
+            {profile?.is_listed
+              ? "Your nickname and weekly check-in count appear to signed-in members. Your accounts, transactions, budgets, and dollar amounts stay private."
+              : "Choose a nickname, then join to share it with your weekly check-in count. Your accounts, transactions, budgets, and dollar amounts stay private."}
           </p>
           <form
             onSubmit={(event) => {
@@ -419,30 +430,12 @@ export function CommunityBoard() {
             </label>
             <small id="community-handle-help" className="community-field-help">
               3–20 letters, numbers, or underscores. Your email and real name
-              stay hidden.
+              stay private.
             </small>
             <label className="community-option">
               <input
                 type="checkbox"
-                checked={isListed}
-                onChange={(event) => {
-                  setIsListed(event.target.checked);
-                  if (!event.target.checked) setShowOnline(false);
-                }}
-              />
-              <span>
-                <strong>Show my weekly check-ins on the board</strong>
-                <small>
-                  People see active days in the last 7 days, never check-in
-                  dates.
-                </small>
-              </span>
-            </label>
-            <label className="community-option" data-disabled={!isListed}>
-              <input
-                type="checkbox"
                 checked={showOnline}
-                disabled={!isListed}
                 onChange={(event) => {
                   setShowOnline(event.target.checked);
                 }}
@@ -450,21 +443,27 @@ export function CommunityBoard() {
               <span>
                 <strong>Show when I’m online</strong>
                 <small>
-                  An online indicator appears after recent activity here and
+                  Optional. Others can see “Online” while you’re active here; it
                   clears within about 90 seconds.
                 </small>
               </span>
             </label>
+            {!profile?.is_listed && (
+              <p className="community-optin-note">
+                Joining shows your nickname and how many days you reviewed your
+                plan this week. It never shows your money.
+              </p>
+            )}
             <div className="community-form-actions">
               <button
                 className="button button-primary"
                 type="submit"
-                disabled={saving || !isListed}
+                disabled={saving}
               >
                 {saving
                   ? "Saving…"
-                  : profile
-                    ? "Save sharing settings"
+                  : profile?.is_listed
+                    ? "Save changes"
                     : "Join community"}
               </button>
               {profile?.is_listed && (

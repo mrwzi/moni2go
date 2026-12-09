@@ -20,7 +20,9 @@ names. It contains no chat, search, follows, or direct messages in v1.
 ## Participation
 
 - Community profiles are off by default.
-- A member must explicitly opt in to appear on the board.
+- A member opts in by choosing a nickname and pressing “Join community.” The
+  form states that this shares only the nickname and weekly check-in count with
+  signed-in community members.
 - Online status is a separate optional control and is off by default.
 - A member may hide their profile at any time or delete their profile and
   check-ins without affecting their financial workspace.
