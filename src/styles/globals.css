@@ -5693,17 +5693,6 @@ main {
   cursor: not-allowed;
 }
 
-.community-optin-note {
-  margin: 0;
-  padding: 0.7rem 0.8rem;
-  border: 1px solid color-mix(in srgb, var(--brand) 24%, var(--line));
-  border-radius: 0.75rem;
-  color: var(--muted);
-  background: color-mix(in srgb, var(--brand) 7%, var(--surface));
-  font-size: 0.74rem;
-  line-height: 1.5;
-}
-
 .community-form-actions {
   display: flex;
   flex-wrap: wrap;

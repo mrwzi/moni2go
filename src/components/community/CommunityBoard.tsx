@@ -354,31 +354,33 @@ export function CommunityBoard() {
 
   return (
     <div className="community-page-content">
-      <section className="community-hero app-card">
-        <div>
-          <p className="eyebrow">Small steps, together</p>
-          <h2>A little consistency goes a long way.</h2>
-          <p>
-            Check in when you review your plan. Compare habits—not balances,
-            income, or how often you open the app.
-          </p>
-        </div>
-        <div
-          className="community-hero-stat"
-          aria-label="Weekly check-in progress"
-        >
-          <strong>
-            {recentCheckinCount}
-            <span>/7</span>
-          </strong>
-          <small>days checked in</small>
-          <div className="community-progress-track" aria-hidden="true">
-            <span
-              style={{ width: `${String((recentCheckinCount / 7) * 100)}%` }}
-            />
+      {profile?.is_listed && (
+        <section className="community-hero app-card">
+          <div>
+            <p className="eyebrow">Small steps, together</p>
+            <h2>A little consistency goes a long way.</h2>
+            <p>
+              Check in when you review your plan. Compare habits—not balances,
+              income, or how often you open the app.
+            </p>
           </div>
-        </div>
-      </section>
+          <div
+            className="community-hero-stat"
+            aria-label="Weekly check-in progress"
+          >
+            <strong>
+              {recentCheckinCount}
+              <span>/7</span>
+            </strong>
+            <small>days checked in</small>
+            <div className="community-progress-track" aria-hidden="true">
+              <span
+                style={{ width: `${String((recentCheckinCount / 7) * 100)}%` }}
+              />
+            </div>
+          </div>
+        </section>
+      )}
 
       {error && (
         <p className="community-message is-error" role="alert">
@@ -396,16 +398,18 @@ export function CommunityBoard() {
           className="community-settings app-card"
           aria-labelledby="community-profile-heading"
         >
-          <p className="eyebrow">Your profile</p>
+          <p className="eyebrow">
+            {profile?.is_listed ? "Your profile" : "Get started"}
+          </p>
           <h2 id="community-profile-heading">
             {profile?.is_listed
               ? "Your community profile"
-              : "Join the community"}
+              : "Join the weekly board"}
           </h2>
           <p className="community-section-copy">
             {profile?.is_listed
-              ? "Your nickname and weekly check-in count appear to signed-in members. Your accounts, transactions, budgets, and dollar amounts stay private."
-              : "Choose a nickname, then join to share it with your weekly check-in count. Your accounts, transactions, budgets, and dollar amounts stay private."}
+              ? "Members see your nickname and weekly check-in count—never exact dates or money."
+              : "Pick a nickname to share your weekly check-in count. Exact dates and all money details stay private."}
           </p>
           <form
             onSubmit={(event) => {
@@ -432,27 +436,23 @@ export function CommunityBoard() {
               3–20 letters, numbers, or underscores. Your email and real name
               stay private.
             </small>
-            <label className="community-option">
-              <input
-                type="checkbox"
-                checked={showOnline}
-                onChange={(event) => {
-                  setShowOnline(event.target.checked);
-                }}
-              />
-              <span>
-                <strong>Show when I’m online</strong>
-                <small>
-                  Optional. Others can see “Online” while you’re active here; it
-                  clears within about 90 seconds.
-                </small>
-              </span>
-            </label>
-            {!profile?.is_listed && (
-              <p className="community-optin-note">
-                Joining shows your nickname and how many days you reviewed your
-                plan this week. It never shows your money.
-              </p>
+            {profile?.is_listed && (
+              <label className="community-option">
+                <input
+                  type="checkbox"
+                  checked={showOnline}
+                  onChange={(event) => {
+                    setShowOnline(event.target.checked);
+                  }}
+                />
+                <span>
+                  <strong>Show when I’m online</strong>
+                  <small>
+                    Optional. Others can see “Online” while you’re active here;
+                    it clears within about 90 seconds.
+                  </small>
+                </span>
+              </label>
             )}
             <div className="community-form-actions">
               <button
@@ -464,7 +464,9 @@ export function CommunityBoard() {
                   ? "Saving…"
                   : profile?.is_listed
                     ? "Save changes"
-                    : "Join community"}
+                    : profile
+                      ? "Rejoin weekly board"
+                      : "Join weekly board"}
               </button>
               {profile?.is_listed && (
                 <button
@@ -495,48 +497,42 @@ export function CommunityBoard() {
         </section>
 
         <div className="community-board-column">
-          <section
-            className="community-checkin-card app-card"
-            aria-labelledby="community-checkin-heading"
-          >
-            <div className="community-card-heading">
-              <div>
-                <p className="eyebrow">Today</p>
-                <h2 id="community-checkin-heading">
-                  Did you review your plan?
-                </h2>
+          {profile?.is_listed && (
+            <section
+              className="community-checkin-card app-card"
+              aria-labelledby="community-checkin-heading"
+            >
+              <div className="community-card-heading">
+                <div>
+                  <p className="eyebrow">Today</p>
+                  <h2 id="community-checkin-heading">
+                    Did you review your plan?
+                  </h2>
+                </div>
+                <span className="community-checkin-mark" aria-hidden="true">
+                  ✓
+                </span>
               </div>
-              <span className="community-checkin-mark" aria-hidden="true">
-                ✓
-              </span>
-            </div>
-            {profile?.is_listed ? (
-              <>
-                <p>
-                  Mark one check-in for today. You can check in once each day;
-                  logging in more won’t add points.
-                </p>
-                <button
-                  className="button button-primary community-checkin-button"
-                  type="button"
-                  disabled={checkingIn || checkedInToday}
-                  onClick={() => {
-                    void checkIn();
-                  }}
-                >
-                  {checkingIn
-                    ? "Saving check-in…"
-                    : checkedInToday
-                      ? "Checked in today"
-                      : "Mark today’s check-in"}
-                </button>
-              </>
-            ) : (
               <p>
-                Choose to share your check-in days to join the weekly board.
+                Mark one check-in for today. You can check in once each day;
+                logging in more won’t add points.
               </p>
-            )}
-          </section>
+              <button
+                className="button button-primary community-checkin-button"
+                type="button"
+                disabled={checkingIn || checkedInToday}
+                onClick={() => {
+                  void checkIn();
+                }}
+              >
+                {checkingIn
+                  ? "Saving check-in…"
+                  : checkedInToday
+                    ? "Checked in today"
+                    : "Mark today’s check-in"}
+              </button>
+            </section>
+          )}
 
           <section
             className="community-leaderboard app-card"
@@ -548,12 +544,14 @@ export function CommunityBoard() {
                 <h2 id="community-board-heading">Community board</h2>
               </div>
               <span className="community-member-count">
-                {members.length} {members.length === 1 ? "member" : "members"}
+                {members.length > 0
+                  ? `${String(members.length)} ${members.length === 1 ? "member" : "members"}`
+                  : "Ready for members"}
               </span>
             </div>
             <p className="community-section-copy">
-              Ranked by days checked in—not money saved. One check-in per day,
-              with ties sharing the same score. Check-ins are self-reported.
+              Ranked by plan-review days in the last 7 days. Ties share the same
+              score; check-ins are self-reported.
             </p>
             {members.length > 0 ? (
               <ol className="community-member-list">
@@ -599,8 +597,8 @@ export function CommunityBoard() {
             ) : (
               <div className="community-empty-state">
                 <span aria-hidden="true">✦</span>
-                <strong>Be the first to join.</strong>
-                <p>Your name stays private until you choose to appear here.</p>
+                <strong>The board is ready.</strong>
+                <p>Weekly plan-review check-ins will appear here.</p>
               </div>
             )}
             <p className="community-board-footnote">
