@@ -183,12 +183,7 @@ function HomeDashboardContent() {
   const buddyCopy = buddyCategory
     ? buddyCategory.status === "over" || buddyIsOver
       ? {
-          sentence:
-            buddyCategory.category === "restaurants"
-              ? `Your kitchen misses you 🍳 ${formatCad(Math.abs(buddyCategory.differenceCents))} over plan.`
-              : buddyCategory.category === "clothing"
-                ? `Your wardrobe says we're full 👕 ${formatCad(Math.abs(buddyCategory.differenceCents))} over plan.`
-                : `${BUDGET_CATEGORIES[buddyCategory.category]} is ${formatCad(Math.abs(buddyCategory.differenceCents))} over plan. A small pause could help.`,
+          sentence: `${BUDGET_CATEGORIES[buddyCategory.category]} is ${formatCad(Math.abs(buddyCategory.differenceCents))} over its monthly plan.`,
         }
       : buddyProgressLevel === "over"
         ? {
@@ -266,16 +261,21 @@ function HomeDashboardContent() {
       item.estimatedOutflowCents === first.estimatedOutflowCents
     );
   });
-  const buddySentence = showUrgentRecommendation
-    ? `${recommendation.title}${recommendation.amountCents !== null ? ` · ${formatCad(recommendation.amountCents)}` : ""}. ${recommendation.explanation}`
-    : buddyCopy
+  const buddySentence =
+    buddyIsOver && buddyCopy
       ? buddyCopy.sentence
-      : "No recorded activity yet. Add something when you’re ready.";
-  const buddyActionHref = recommendationObligation
-    ? recommendationObligation.kind === "debt-payment"
-      ? `/accounts#account-${recommendationObligation.sourceId}`
-      : "/accounts#bills-commitments"
-    : recommendation.actionHref;
+      : showUrgentRecommendation
+        ? `${recommendation.title}${recommendation.amountCents !== null ? ` · ${formatCad(recommendation.amountCents)}` : ""}. ${recommendation.explanation}`
+        : buddyCopy
+          ? buddyCopy.sentence
+          : "No recorded activity yet. Add something when you’re ready.";
+  const buddyActionHref = buddyIsOver
+    ? "/plan"
+    : recommendationObligation
+      ? recommendationObligation.kind === "debt-payment"
+        ? `/accounts#account-${recommendationObligation.sourceId}`
+        : "/accounts#bills-commitments"
+      : recommendation.actionHref;
   const categoryProgressLabel = (
     item: (typeof activeLimitCategories)[number],
   ) =>
@@ -318,6 +318,10 @@ function HomeDashboardContent() {
             </strong>
           </div>
         </div>
+        <p className="home-overview-note">
+          Available now is money in spendable accounts. Net worth also includes
+          other assets and subtracts what you owe.
+        </p>
       </section>
 
       <nav className="home-quick-actions" aria-label="Money actions">
@@ -342,8 +346,12 @@ function HomeDashboardContent() {
         <div>
           <p className="eyebrow">Money Buddy</p>
           <p>{buddySentence}</p>
-          {showUrgentRecommendation && (
-            <Link href={buddyActionHref}>{recommendation.actionLabel}</Link>
+          {(showUrgentRecommendation || buddyIsOver) && (
+            <Link href={buddyActionHref}>
+              {buddyIsOver
+                ? "Adjust monthly amount"
+                : recommendation.actionLabel}
+            </Link>
           )}
         </div>
       </section>
@@ -354,7 +362,7 @@ function HomeDashboardContent() {
       >
         <div className="home-limits-heading">
           <div>
-            <h2 id="home-limits-heading">Your money limits 🔋</h2>
+            <h2 id="home-limits-heading">Monthly budget</h2>
             <p>{monthLabel} budget · Recorded spending</p>
           </div>
           <span className="home-days-left">
@@ -369,11 +377,11 @@ function HomeDashboardContent() {
                 ? "—"
                 : formatCad(remainingBudgetCents)}
             </strong>
-            <span>Spending budget remaining</span>
+            <span>Remaining</span>
           </div>
           <div>
             <strong>{formatCad(spending.spentThisMonthCents)}</strong>
-            <span>recorded spent</span>
+            <span>Spent this month</span>
           </div>
         </div>
         {activeLimitCategories.length > 0 ? (
@@ -441,7 +449,7 @@ function HomeDashboardContent() {
           </div>
         )}
         <Link className="home-plan-link" href="/plan">
-          Manage monthly plan <span aria-hidden="true">›</span>
+          Adjust monthly amounts <span aria-hidden="true">›</span>
         </Link>
         <small className="home-limits-note">
           Bars show recorded budget remaining, not verified unspent cash.
@@ -457,72 +465,77 @@ function HomeDashboardContent() {
             <p className="eyebrow">Looking ahead</p>
             <h2 id="home-outlook-heading">Financial outlook</h2>
           </div>
-          <span>{forecastDays} days</span>
+          {forecast.estimatedOutflowCents !== null &&
+            !forecastsAreIdentical && <span>{forecastDays} days</span>}
         </div>
-        <div className="home-outlook-compact-value" aria-live="polite">
-          <span>
-            {forecast.estimatedOutflowCents === null
-              ? "Available now"
-              : "Projected available"}
-          </span>
-          <strong className={forecast.endCashCents < 0 ? "money-negative" : ""}>
-            {formatCad(forecast.endCashCents)}
-          </strong>
-        </div>
-        {forecast.shortageDate && (
-          <p className="outlook-warning" role="status">
-            Cash may fall below $0 by {readableDate(forecast.shortageDate)}.
-          </p>
-        )}
-        {forecast.estimatedOutflowCents === null && (
+        {forecast.estimatedOutflowCents === null ? (
           <p className="home-outlook-caveat" role="status">
-            Everyday spending isn’t estimated yet.
+            Add more spending history or dated activity to see a forecast.
           </p>
-        )}
-        <details className="home-outlook-details">
-          <summary>Forecast details</summary>
-          <div className="home-forecast-tabs" aria-label="Forecast period">
-            {([30, 60, 90] as const).map((days) => (
-              <button
-                key={days}
-                type="button"
-                aria-pressed={forecastDays === days}
-                onClick={() => {
-                  setForecastDays(days);
-                }}
+        ) : (
+          <>
+            <div className="home-outlook-compact-value" aria-live="polite">
+              <span>Projected available</span>
+              <strong
+                className={forecast.endCashCents < 0 ? "money-negative" : ""}
               >
-                {days} days
-              </button>
-            ))}
-          </div>
-          <dl className="home-outlook-details-grid">
-            <div>
-              <dt>Scheduled income</dt>
-              <dd>
-                {forecast.scheduledIncomeCents === 0
-                  ? "None scheduled"
-                  : formatCad(forecast.scheduledIncomeCents)}
-              </dd>
+                {formatCad(forecast.endCashCents)}
+              </strong>
             </div>
-            <div>
-              <dt>Payments</dt>
-              <dd>{formatCad(forecast.scheduledOutflowCents)}</dd>
-            </div>
-            <div>
-              <dt>Spending</dt>
-              <dd>
-                {forecast.estimatedOutflowCents === null
-                  ? "Unknown"
-                  : formatCad(forecast.estimatedOutflowCents)}
-              </dd>
-            </div>
-          </dl>
-          {forecastsAreIdentical && (
-            <p>The periods match because no later dated activity is saved.</p>
-          )}
-          {forecast.unknowns.length > 0 && <p>{forecast.unknowns[0]}</p>}
-          <p>Estimates are informational. moni2go never moves money.</p>
-        </details>
+            {forecast.shortageDate && (
+              <p className="outlook-warning" role="status">
+                Cash may fall below $0 by {readableDate(forecast.shortageDate)}.
+              </p>
+            )}
+            <details className="home-outlook-details">
+              <summary>Forecast details</summary>
+              {!forecastsAreIdentical && (
+                <div
+                  className="home-forecast-tabs"
+                  aria-label="Forecast period"
+                >
+                  {([30, 60, 90] as const).map((days) => (
+                    <button
+                      key={days}
+                      type="button"
+                      aria-pressed={forecastDays === days}
+                      onClick={() => {
+                        setForecastDays(days);
+                      }}
+                    >
+                      {days} days
+                    </button>
+                  ))}
+                </div>
+              )}
+              <dl className="home-outlook-details-grid">
+                <div>
+                  <dt>Scheduled income</dt>
+                  <dd>
+                    {forecast.scheduledIncomeCents === 0
+                      ? "None scheduled"
+                      : formatCad(forecast.scheduledIncomeCents)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Payments</dt>
+                  <dd>{formatCad(forecast.scheduledOutflowCents)}</dd>
+                </div>
+                <div>
+                  <dt>Spending</dt>
+                  <dd>{formatCad(forecast.estimatedOutflowCents)}</dd>
+                </div>
+              </dl>
+              {forecastsAreIdentical && (
+                <p>
+                  The periods match because no later dated activity is saved.
+                </p>
+              )}
+              {forecast.unknowns.length > 0 && <p>{forecast.unknowns[0]}</p>}
+              <p>Estimates are informational. moni2go never moves money.</p>
+            </details>
+          </>
+        )}
       </section>
     </div>
   );

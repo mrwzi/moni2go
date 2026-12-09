@@ -5756,6 +5756,13 @@ main {
   font-size: 1rem;
 }
 
+.home-overview-note {
+  margin: 0.75rem 0 0;
+  color: var(--muted);
+  font-size: 0.68rem;
+  line-height: 1.45;
+}
+
 .home-quick-actions {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
