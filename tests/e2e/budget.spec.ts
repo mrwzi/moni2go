@@ -274,7 +274,7 @@ test("shows current spending separately from completed-month averages", async ({
     "Restaurants / eating out: $145.00 spent of $100.00 planned.",
   );
   await page.goto("/");
-  const limits = page.getByRole("region", { name: "Your money limits 🔋" });
+  const limits = page.getByRole("region", { name: "Monthly budget" });
   await expect(limits).toContainText("$220.00");
   await expect(limits).toContainText("Restaurants / eating out");
   await expect(limits).toContainText("$45.00 over");

@@ -485,7 +485,7 @@ test("records education purchases and refunds as consumption", async ({
 
   await page.goto("/");
   await expect(
-    page.getByRole("region", { name: "Your money limits 🔋" }),
+    page.getByRole("region", { name: "Monthly budget" }),
   ).toContainText("$75.00");
 });
 
@@ -554,7 +554,7 @@ test("records a one-time tuition bill without creating a commitment", async ({
 
   await page.goto("/");
   await expect(
-    page.getByRole("region", { name: "Your money limits 🔋" }),
+    page.getByRole("region", { name: "Monthly budget" }),
   ).toContainText("$125.00");
 });
 
@@ -1039,7 +1039,7 @@ test("records money in and money out against an existing account", async ({
 
   await page.goto("/");
   const spendingChart = page.getByRole("region", {
-    name: "Your money limits 🔋",
+    name: "Monthly budget",
   });
   await expect(spendingChart).toContainText("$25.25");
   await expect(spendingChart).toContainText("Groceries");
@@ -1050,16 +1050,11 @@ test("records money in and money out against an existing account", async ({
   await expect(nextSteps).toContainText("recorded");
   const outlook = page.getByRole("region", { name: "Financial outlook" });
   await expect(outlook).toBeVisible();
-  await expect(outlook).toContainText("Everyday spending isn’t estimated yet.");
-  await expect(outlook).toContainText("Available now");
-  await outlook.getByText("Forecast details").click();
-  await expect(
-    outlook.getByRole("button", { name: "30 days" }),
-  ).toHaveAttribute("aria-pressed", "true");
-  await outlook.getByRole("button", { name: "90 days" }).click();
-  await expect(
-    outlook.getByRole("button", { name: "90 days" }),
-  ).toHaveAttribute("aria-pressed", "true");
+  await expect(outlook).toContainText(
+    "Add more spending history or dated activity to see a forecast.",
+  );
+  await expect(outlook.getByText("Available now")).toHaveCount(0);
+  await expect(outlook.getByText("Forecast details")).toHaveCount(0);
 });
 
 test("records credit-card purchases once and applies payments to both balances", async ({
@@ -1209,7 +1204,7 @@ test("moves money between tracked accounts and into savings without changing spe
   await expect(refreshedHistory.getByRole("listitem")).toHaveCount(1);
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "Your money limits 🔋" }),
+    page.getByRole("heading", { name: "Monthly budget" }),
   ).toBeVisible();
   await expect(
     page.getByText("Set a monthly plan to give every category a clear limit."),
@@ -1311,12 +1306,10 @@ test("home spending and outlook stay readable from 320px through desktop", async
     await expect(
       limits.getByText("$25.00 recorded", { exact: true }),
     ).toBeVisible();
-    const forecastDetails = page.locator(".home-outlook-details");
-    if ((await forecastDetails.getAttribute("open")) === null) {
-      await forecastDetails.locator("summary").click();
-    }
     await expect(
-      page.getByText("None scheduled", { exact: true }),
+      page.getByText(
+        "Add more spending history or dated activity to see a forecast.",
+      ),
     ).toBeVisible();
     expect(
       await page.evaluate(
@@ -1461,7 +1454,7 @@ test("adds and prioritizes a recurring household bill", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText(longPaymentName)).toHaveCount(0);
   await expect(
-    page.getByRole("region", { name: "Your money limits 🔋" }),
+    page.getByRole("region", { name: "Monthly budget" }),
   ).toContainText("$400.00");
 
   await page.goto("/accounts#bills-commitments");

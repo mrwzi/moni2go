@@ -245,6 +245,10 @@ function HomeDashboardContent() {
     ? Math.max(0, spending.planDifferenceCents)
     : null;
   const forecast = insights.forecasts[forecastDays];
+  const forecastHasKnownActivity =
+    forecast.scheduledIncomeCents !== 0 || forecast.scheduledOutflowCents !== 0;
+  const forecastHasNoUsefulData =
+    forecast.estimatedOutflowCents === null && !forecastHasKnownActivity;
   const recommendationObligation =
     recommendation.priority === 1
       ? insights.obligations.find(
@@ -465,10 +469,11 @@ function HomeDashboardContent() {
             <p className="eyebrow">Looking ahead</p>
             <h2 id="home-outlook-heading">Financial outlook</h2>
           </div>
-          {forecast.estimatedOutflowCents !== null &&
-            !forecastsAreIdentical && <span>{forecastDays} days</span>}
+          {!forecastHasNoUsefulData && !forecastsAreIdentical && (
+            <span>{forecastDays} days</span>
+          )}
         </div>
-        {forecast.estimatedOutflowCents === null ? (
+        {forecastHasNoUsefulData ? (
           <p className="home-outlook-caveat" role="status">
             Add more spending history or dated activity to see a forecast.
           </p>
@@ -523,7 +528,11 @@ function HomeDashboardContent() {
                 </div>
                 <div>
                   <dt>Spending</dt>
-                  <dd>{formatCad(forecast.estimatedOutflowCents)}</dd>
+                  <dd>
+                    {forecast.estimatedOutflowCents === null
+                      ? "Unknown"
+                      : formatCad(forecast.estimatedOutflowCents)}
+                  </dd>
                 </div>
               </dl>
               {forecastsAreIdentical && (
