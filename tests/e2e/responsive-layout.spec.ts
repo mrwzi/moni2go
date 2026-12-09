@@ -4,6 +4,7 @@ const routes = [
   "/",
   "/accounts",
   "/plan",
+  "/community",
   "/settings",
   "/auth",
   "/explore",

@@ -9,11 +9,16 @@ when Supabase is not configured.
 1. Create a free project at [supabase.com](https://supabase.com/).
 2. Open the SQL Editor and run
    `supabase/migrations/202610010001_initial_auth_and_workspaces.sql`.
-3. In **Authentication → URL Configuration**, set the production Site URL and
+3. To enable the optional Community page, run
+   `supabase/migrations/202612090001_private_community.sql` after the first
+   migration. The Community migration creates separate, opt-in profile,
+   check-in, and short-lived presence tables. It does not change financial
+   workspace policies.
+4. In **Authentication → URL Configuration**, set the production Site URL and
    add these redirect URLs:
    - `http://localhost:3000/auth/callback`
    - `https://YOUR-PRODUCTION-DOMAIN/auth/callback`
-4. In the project Connect dialog, copy the Project URL and **publishable key**.
+5. In the project Connect dialog, copy the Project URL and **publishable key**.
 
 ## Configure locally
 

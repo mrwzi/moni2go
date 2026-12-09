@@ -26,7 +26,13 @@ for (const width of [320, 360, 375, 390, 412, 430] as const) {
       navigation.getByRole("link", { name: "Home" }),
     ).toHaveAttribute("aria-current", "page");
 
-    for (const label of ["Home", "Accounts", "Plan", "Settings"] as const) {
+    for (const label of [
+      "Home",
+      "Accounts",
+      "Plan",
+      "Community",
+      "Settings",
+    ] as const) {
       const box = await navigation
         .getByRole("link", { name: label })
         .boundingBox();

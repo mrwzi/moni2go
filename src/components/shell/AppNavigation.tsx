@@ -7,7 +7,7 @@ type Destination = Readonly<{
   href: string;
   label: string;
   routes: readonly string[];
-  icon: "home" | "money" | "plan" | "timeline" | "settings";
+  icon: "home" | "money" | "plan" | "timeline" | "community" | "settings";
   disabled?: boolean;
 }>;
 
@@ -26,6 +26,12 @@ const mobileDestinations: readonly Destination[] = [
     icon: "plan",
   },
   {
+    href: "/community",
+    label: "Community",
+    routes: ["/community"],
+    icon: "community",
+  },
+  {
     href: "/settings",
     label: "Settings",
     routes: ["/settings", "/methodology", "/privacy"],
@@ -40,6 +46,11 @@ const desktopDestinations = [
     href: "/plan",
     label: "Plan",
     routes: ["/plan", "/scenario", "/explore", "/build"],
+  },
+  {
+    href: "/community",
+    label: "Community",
+    routes: ["/community"],
   },
   {
     href: "/settings",
@@ -79,6 +90,14 @@ function NavigationIcon({ icon }: Readonly<{ icon: Destination["icon"] }>) {
     return (
       <svg aria-hidden="true" viewBox="0 0 24 24">
         <path d="M4 12h4l2-5 4 10 2-5h4" />
+      </svg>
+    );
+  if (icon === "community")
+    return (
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <circle cx="9" cy="8" r="3" />
+        <path d="M3.5 19v-1.3A4.7 4.7 0 0 1 8.2 13h1.6a4.7 4.7 0 0 1 4.7 4.7V19z" />
+        <path d="M16 5.5a3 3 0 0 1 0 5.8M17 13.2a4.4 4.4 0 0 1 3.5 4.3V19h-3" />
       </svg>
     );
   return (
