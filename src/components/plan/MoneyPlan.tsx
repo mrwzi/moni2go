@@ -559,17 +559,17 @@ function MoneyPlanContent() {
               </small>
             )}
           <div className="plan-category-metrics">
-            <span>
-              {isSavings
-                ? "Planned"
-                : isDebt
-                  ? "Required"
-                  : history.spentThisMonthCents > 0
-                    ? `Spent ${formatCad(history.spentThisMonthCents)}`
+            {(isSavings || isDebt || history.spentThisMonthCents === 0) && (
+              <span>
+                {isSavings
+                  ? "Planned"
+                  : isDebt
+                    ? "Required"
                     : displayedCents > 0
                       ? "No spending yet"
                       : "No plan set"}
-            </span>
+              </span>
+            )}
             {isConsumption && history.spentThisMonthCents > 0 && (
               <span>
                 {displayedCents > 0

@@ -6014,7 +6014,10 @@ main {
   background: #b77d19;
 }
 
-.plan-category-track.is-caution span,
+.plan-category-track.is-caution span {
+  background: #d9a441;
+}
+
 .plan-category-track.is-over span {
   background: var(--danger);
 }
