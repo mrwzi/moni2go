@@ -1,21 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type SyntheticEvent,
-} from "react";
+import { useCallback, useEffect, useState, type SyntheticEvent } from "react";
 import { useAuthUser } from "../../lib/supabase/use-auth-user";
 import { createClient } from "../../lib/supabase/client";
 import {
   COMMUNITY_ANIMALS,
   getBrowserTimeZone,
   getCommunityAnimal,
-  getCommunityDailyPrompt,
-  getRecentCommunityDays,
   isCommunityAnimal,
   isValidCommunityHandle,
   normalizeCommunityHandle,
@@ -35,7 +27,7 @@ function friendlyCommunityError(error: unknown): string {
   if (error && typeof error === "object" && "message" in error) {
     const message = String(error.message);
     if (
-      /community_profiles|community_checkins|community_presence|avatar_animal|schema cache/i.test(
+      /community_profiles|community_checkins|community_habit_days|community_presence|avatar_animal|record_community_habit|schema cache/i.test(
         message,
       )
     )
@@ -48,7 +40,7 @@ function getCommunityErrorMessage(error: unknown): string {
   if (error && typeof error === "object" && "message" in error) {
     const message = String(error.message);
     if (
-      /community_profiles|community_checkins|community_presence|avatar_animal|schema cache/i.test(
+      /community_profiles|community_checkins|community_habit_days|community_presence|avatar_animal|record_community_habit|schema cache/i.test(
         message,
       )
     )
@@ -85,22 +77,11 @@ export function CommunityBoard() {
   const [profile, setProfile] = useState<CommunityProfile | null>(null);
   const [handle, setHandle] = useState("");
   const [avatarAnimal, setAvatarAnimal] = useState<CommunityAnimal>("fox");
-  const [isListed, setIsListed] = useState(false);
   const [members, setMembers] = useState<CommunityMember[]>([]);
-  const [myCheckins, setMyCheckins] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [checkingIn, setCheckingIn] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-
-  const timeZone = profile?.time_zone ?? getBrowserTimeZone();
-  const recentDays = useMemo(
-    () => getRecentCommunityDays(timeZone),
-    [timeZone],
-  );
-  const checkedInToday = myCheckins.includes(recentDays[0] ?? "");
-  const dailyPrompt = getCommunityDailyPrompt(recentDays[0] ?? "");
 
   const refreshBoard = useCallback(async () => {
     const client = createClient();
@@ -110,35 +91,19 @@ export function CommunityBoard() {
     setMembers(data ?? []);
   }, []);
 
-  const refreshCheckins = useCallback(async () => {
-    if (!userId) return;
-    const client = createClient();
-    const response = await client
-      .from("community_checkins")
-      .select("checkin_day")
-      .eq("user_id", userId)
-      .order("checkin_day", { ascending: false });
-    if (response.error) throw response.error;
-    const data = response.data as unknown as { checkin_day: string }[] | null;
-    setMyCheckins((data ?? []).map((item) => item.checkin_day));
-  }, [userId]);
-
   const reload = useCallback(async () => {
     if (!userId) return;
     setError(null);
     try {
       const client = createClient();
-      const [profileResult] = await Promise.all([
-        client
-          .from("community_profiles")
-          .select(
-            "user_id, handle, avatar_animal, time_zone, is_listed, show_online",
-          )
-          .eq("user_id", userId)
-          .maybeSingle(),
-        refreshBoard(),
-        refreshCheckins(),
-      ]);
+      const profileResult = await client
+        .from("community_profiles")
+        .select(
+          "user_id, handle, avatar_animal, time_zone, is_listed, show_online",
+        )
+        .eq("user_id", userId)
+        .maybeSingle();
+      await refreshBoard();
       if (profileResult.error) throw profileResult.error;
       const profileData: unknown = profileResult.data;
       const nextProfile = parseCommunityProfile(profileData);
@@ -146,14 +111,13 @@ export function CommunityBoard() {
       if (nextProfile) {
         setHandle(nextProfile.handle);
         setAvatarAnimal(nextProfile.avatar_animal);
-        setIsListed(nextProfile.is_listed);
       }
     } catch (loadError) {
       setError(getCommunityErrorMessage(loadError));
     } finally {
       setLoading(false);
     }
-  }, [refreshBoard, refreshCheckins, userId]);
+  }, [refreshBoard, userId]);
 
   useEffect(() => {
     if (!userId) {
@@ -164,9 +128,7 @@ export function CommunityBoard() {
     setProfile(null);
     setHandle("");
     setAvatarAnimal("fox");
-    setIsListed(false);
     setMembers([]);
-    setMyCheckins([]);
     void reload();
     const refreshTimer = window.setInterval(() => {
       void refreshBoard().catch(() => {
@@ -219,7 +181,6 @@ export function CommunityBoard() {
       const { error: presenceError } = await client.rpc(
         "touch_community_presence",
       );
-      setIsListed(true);
       setNotice(profile?.is_listed ? "Settings saved." : null);
       await reload();
       if (presenceError) {
@@ -246,7 +207,6 @@ export function CommunityBoard() {
         .eq("user_id", userId);
       if (updateError) throw updateError;
       await createClient().rpc("touch_community_presence");
-      setIsListed(false);
       setNotice("Profile hidden.");
       await reload();
     } catch (saveError) {
@@ -260,7 +220,7 @@ export function CommunityBoard() {
     if (!userId) return;
     if (
       !window.confirm(
-        "Remove your community profile and delete your community check-ins? Your financial workspace will not be affected.",
+        "Remove your community profile and delete your community activity history? Your financial workspace will not be affected.",
       )
     )
       return;
@@ -276,32 +236,14 @@ export function CommunityBoard() {
       setProfile(null);
       setHandle("");
       setAvatarAnimal("fox");
-      setIsListed(false);
-      setMyCheckins([]);
-      setNotice("Your community profile and check-ins have been deleted.");
+      setNotice(
+        "Your community profile and activity history have been deleted.",
+      );
       await refreshBoard();
     } catch (deleteError) {
       setError(friendlyCommunityError(deleteError));
     } finally {
       setSaving(false);
-    }
-  }
-
-  async function checkIn() {
-    if (!userId || !isListed) return;
-    setCheckingIn(true);
-    setError(null);
-    setNotice(null);
-    try {
-      const client = createClient();
-      const response = await client.rpc("record_community_checkin");
-      if (response.error) throw response.error;
-      setNotice(null);
-      await Promise.all([refreshBoard(), refreshCheckins()]);
-    } catch (checkinError) {
-      setError(friendlyCommunityError(checkinError));
-    } finally {
-      setCheckingIn(false);
     }
   }
 
@@ -397,7 +339,7 @@ export function CommunityBoard() {
               void removeProfile();
             }}
           >
-            Delete profile and check-ins
+            Delete profile and activity
           </button>
         )}
       </>
@@ -441,46 +383,6 @@ export function CommunityBoard() {
       )}
 
       <div className="community-main">
-        {profile?.is_listed && (
-          <section
-            className="community-checkin-card app-card"
-            aria-labelledby="community-checkin-heading"
-          >
-            <div className="community-checkin-content">
-              <p className="eyebrow">TODAY’S MONEY MOMENT</p>
-              <h2 id="community-checkin-heading">
-                {checkedInToday
-                  ? "Nice—you made time for your money today."
-                  : "Take one minute for your plan."}
-              </h2>
-              <p>
-                {checkedInToday
-                  ? "Your check-in is saved. Money details stay private."
-                  : dailyPrompt}
-              </p>
-            </div>
-            <div className="community-checkin-actions">
-              <Link className="button button-secondary" href="/plan">
-                Open my plan
-              </Link>
-              <button
-                className="button button-primary community-checkin-button"
-                type="button"
-                disabled={checkingIn || checkedInToday}
-                onClick={() => {
-                  void checkIn();
-                }}
-              >
-                {checkingIn
-                  ? "Saving…"
-                  : checkedInToday
-                    ? "Done for today"
-                    : "I reviewed my plan"}
-              </button>
-            </div>
-          </section>
-        )}
-
         {!profile?.is_listed && (
           <details className="community-settings-disclosure" open>
             <summary>Join the community board</summary>
@@ -490,8 +392,9 @@ export function CommunityBoard() {
             >
               <h2 id="community-profile-heading">Choose a nickname</h2>
               <p className="community-section-copy">
-                Your nickname, animal, and Online/Offline status appear here.
-                Your money and exact dates stay private.
+                The board counts the days you use moni2go, check your plan, or
+                save a money entry. Amounts, categories, and exact dates stay
+                private.
               </p>
               {renderProfileForm()}
             </section>
@@ -509,14 +412,15 @@ export function CommunityBoard() {
             </span>
           </div>
           <p className="community-section-copy">
-            Plan reviews count—not purchases or sign-ins.
+            Your app use, plan reviews, and saved entries count automatically.
+            The board shows days and habits, never money details.
           </p>
           {members.length > 0 ? (
             <ol className="community-member-list">
               {members.map((member, index) => {
                 const rank =
                   index > 0 &&
-                  members[index - 1]?.checkin_days === member.checkin_days
+                  members[index - 1]?.engaged_days === member.engaged_days
                     ? index
                     : index + 1;
                 const animal = getCommunityAnimal(member.avatar_animal);
@@ -537,8 +441,22 @@ export function CommunityBoard() {
                     </span>
                     <div className="community-member-main">
                       <strong>@{member.handle}</strong>
+                      <div className="community-member-habits">
+                        <span title="Days with any tracked habit">
+                          <strong>{member.engaged_days}</strong> habit days
+                        </span>
+                        <span title="Days moni2go was open while signed in">
+                          {member.active_days} opened
+                        </span>
+                        <span title="Days with the plan open for at least 15 seconds">
+                          {member.plan_days} plan
+                        </span>
+                        <span title="Days with at least one saved money entry">
+                          {member.recorded_days} entries
+                        </span>
+                      </div>
                     </div>
-                    <span className="community-member-score">
+                    <span className="community-member-presence">
                       <span
                         className={`community-online-indicator ${member.presence_shared ? (member.is_online ? "is-online" : "is-offline") : "is-hidden"}`}
                       >
@@ -549,10 +467,6 @@ export function CommunityBoard() {
                             : "Offline"
                           : "Hidden"}
                       </span>
-                      <strong>
-                        {member.checkin_days}{" "}
-                        {member.checkin_days === 1 ? "review" : "reviews"}
-                      </strong>
                     </span>
                   </li>
                 );
@@ -560,8 +474,10 @@ export function CommunityBoard() {
             </ol>
           ) : (
             <div className="community-empty-state">
-              <strong>No one’s checked in yet.</strong>
-              <p>Your weekly check-ins will show up here.</p>
+              <strong>No recent community activity yet.</strong>
+              <p>
+                Active days and money habits will appear here automatically.
+              </p>
             </div>
           )}
         </section>
@@ -575,8 +491,9 @@ export function CommunityBoard() {
             >
               <h2 id="community-profile-heading">Your profile</h2>
               <p className="community-section-copy">
-                Your nickname, animal, and Online/Offline status are public.
-                Money and exact dates stay private.
+                Members see your weekly active days, plan days, and days you
+                saved an entry. They never see your amounts, categories, exact
+                dates, or transaction details.
               </p>
               {renderProfileForm()}
             </section>

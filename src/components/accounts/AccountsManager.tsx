@@ -46,6 +46,7 @@ import type {
   LiabilityAccountId,
 } from "../../v2/domain/types";
 import { useFinancialWorkspace } from "../../v2/react/useFinancialWorkspace";
+import { recordCommunityHabit } from "../../lib/community/record-habit";
 import { LoadingState } from "../shared/LoadingState";
 import { AccountRows } from "./AccountRows";
 import { CommitmentsManager } from "./CommitmentsManager";
@@ -937,6 +938,7 @@ export function AccountsManager() {
             }),
       };
       await save(next);
+      recordCommunityHabit("money_recorded");
       setActivityKind(null);
       if (input.kind === "income" && !incomePromptShown.current) {
         incomePromptShown.current = true;

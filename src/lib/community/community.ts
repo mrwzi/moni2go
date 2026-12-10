@@ -38,28 +38,13 @@ export function getCommunityAnimal(value: string) {
   );
 }
 
-const COMMUNITY_DAILY_PROMPTS = [
-  "Does your plan still fit what matters to you this week?",
-  "Is there one upcoming cost you want to feel ready for?",
-  "Which part of your plan would be useful to glance at today?",
-  "Would one small change make this week feel easier?",
-  "Is your savings goal still feeling right for you?",
-  "What money task would you like to get off your mind?",
-  "Take a moment to see what’s coming up in your plan.",
-] as const;
-
-export function getCommunityDailyPrompt(day: string): string {
-  const dayOfMonth = Number(day.slice(-2));
-  const index = Number.isFinite(dayOfMonth)
-    ? (dayOfMonth - 1) % COMMUNITY_DAILY_PROMPTS.length
-    : 0;
-  return COMMUNITY_DAILY_PROMPTS[index] ?? COMMUNITY_DAILY_PROMPTS[0];
-}
-
 export type CommunityMember = Readonly<{
   handle: string;
   avatar_animal: CommunityAnimal;
-  checkin_days: number;
+  engaged_days: number;
+  active_days: number;
+  plan_days: number;
+  recorded_days: number;
   presence_shared: boolean;
   is_online: boolean;
 }>;

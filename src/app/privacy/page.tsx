@@ -33,17 +33,18 @@ export default function PrivacyPage() {
         </p>
         <h2>Community sharing is optional</h2>
         <p>
-          If you join Community, your chosen nickname and weekly plan check-in
-          count can appear on the board. You can separately choose to show a
-          temporary online indicator. The board never displays account names,
-          transactions, budgets, income, balances, savings amounts, email, or
-          exact login counts. Check-in dates are used to calculate a rolling
-          seven-day count and are not shown to other users.
+          If you join Community, your chosen nickname, animal avatar, and
+          rolling seven-day counts can appear on the board: days you used the
+          signed-in app, days you viewed Plan, and days you saved a money entry.
+          While you are using the app, an online indicator may also appear. The
+          board never displays exact dates, account names, transactions,
+          categories, budgets, income, balances, savings amounts, or email.
         </p>
         <p>
           Community participation is off until you opt in. Hiding your profile
-          removes it from the board; deleting it removes its community check-ins
-          and presence data. This does not affect your financial workspace.
+          removes it from the board and clears its community activity history;
+          deleting it removes its activity and presence data. This does not
+          affect your financial workspace.
         </p>
         <h2>What is not stored</h2>
         <p>

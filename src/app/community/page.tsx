@@ -11,8 +11,8 @@ export default function CommunityPage() {
         <p className="eyebrow">Community</p>
         <h1>Build better habits together.</h1>
         <p>
-          Check in after reviewing your plan. Your financial details stay
-          private.
+          Your app activity updates the board automatically. Only weekly habit
+          counts are shared; your money details stay private.
         </p>
       </div>
       <CommunityBoard />

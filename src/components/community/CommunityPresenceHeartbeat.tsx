@@ -1,11 +1,14 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 import { useAuthUser } from "../../lib/supabase/use-auth-user";
 import { createClient } from "../../lib/supabase/client";
+import { recordCommunityHabit } from "../../lib/community/record-habit";
 
 export function CommunityPresenceHeartbeat() {
   const auth = useAuthUser();
+  const pathname = usePathname();
 
   useEffect(() => {
     if (auth.status !== "signed-in") return;
@@ -26,6 +29,27 @@ export function CommunityPresenceHeartbeat() {
       document.removeEventListener("visibilitychange", touchPresence);
     };
   }, [auth.status]);
+
+  useEffect(() => {
+    if (auth.status !== "signed-in" || pathname !== "/plan") return;
+    let timer: number | undefined;
+
+    const startPlanViewTimer = () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+      timer = undefined;
+      if (document.visibilityState !== "visible") return;
+      timer = window.setTimeout(() => {
+        recordCommunityHabit("plan_review");
+      }, 15_000);
+    };
+
+    startPlanViewTimer();
+    document.addEventListener("visibilitychange", startPlanViewTimer);
+    return () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", startPlanViewTimer);
+    };
+  }, [auth.status, pathname]);
 
   return null;
 }
