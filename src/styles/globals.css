@@ -5563,10 +5563,22 @@ main {
   letter-spacing: -0.03em;
 }
 
+.community-checkin-content .eyebrow {
+  margin: 0 0 0.35rem;
+}
+
 .community-checkin-content p {
   margin: 0.3rem 0 0;
   color: var(--muted);
   font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.community-checkin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 0.55rem;
 }
 
 .community-checkin-button {
@@ -6017,7 +6029,12 @@ main {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .community-checkin-button {
+  .community-checkin-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .community-checkin-actions > .button {
     width: 100%;
   }
 }

@@ -14,6 +14,7 @@ import {
   COMMUNITY_ANIMALS,
   getBrowserTimeZone,
   getCommunityAnimal,
+  getCommunityDailyPrompt,
   getRecentCommunityDays,
   isCommunityAnimal,
   isValidCommunityHandle,
@@ -99,6 +100,7 @@ export function CommunityBoard() {
     [timeZone],
   );
   const checkedInToday = myCheckins.includes(recentDays[0] ?? "");
+  const dailyPrompt = getCommunityDailyPrompt(recentDays[0] ?? "");
 
   const refreshBoard = useCallback(async () => {
     const client = createClient();
@@ -445,27 +447,37 @@ export function CommunityBoard() {
             aria-labelledby="community-checkin-heading"
           >
             <div className="community-checkin-content">
+              <p className="eyebrow">TODAY’S MONEY MOMENT</p>
               <h2 id="community-checkin-heading">
                 {checkedInToday
-                  ? "You’re checked in today"
-                  : "Reviewed your plan today?"}
+                  ? "Nice—you made time for your money today."
+                  : "Take one minute for your plan."}
               </h2>
-              <p>No purchase needed. Check in after reviewing your plan.</p>
+              <p>
+                {checkedInToday
+                  ? "Your check-in is saved. Money details stay private."
+                  : dailyPrompt}
+              </p>
             </div>
-            <button
-              className="button button-primary community-checkin-button"
-              type="button"
-              disabled={checkingIn || checkedInToday}
-              onClick={() => {
-                void checkIn();
-              }}
-            >
-              {checkingIn
-                ? "Saving…"
-                : checkedInToday
-                  ? "Checked in"
-                  : "Check in today"}
-            </button>
+            <div className="community-checkin-actions">
+              <Link className="button button-secondary" href="/plan">
+                Open my plan
+              </Link>
+              <button
+                className="button button-primary community-checkin-button"
+                type="button"
+                disabled={checkingIn || checkedInToday}
+                onClick={() => {
+                  void checkIn();
+                }}
+              >
+                {checkingIn
+                  ? "Saving…"
+                  : checkedInToday
+                    ? "Done for today"
+                    : "I reviewed my plan"}
+              </button>
+            </div>
           </section>
         )}
 
