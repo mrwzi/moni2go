@@ -11,10 +11,14 @@ import {
 import { useAuthUser } from "../../lib/supabase/use-auth-user";
 import { createClient } from "../../lib/supabase/client";
 import {
+  COMMUNITY_ANIMALS,
   getBrowserTimeZone,
+  getCommunityAnimal,
   getRecentCommunityDays,
+  isCommunityAnimal,
   isValidCommunityHandle,
   normalizeCommunityHandle,
+  type CommunityAnimal,
   type CommunityMember,
   type CommunityProfile,
 } from "../../lib/community/community";
@@ -30,7 +34,7 @@ function friendlyCommunityError(error: unknown): string {
   if (error && typeof error === "object" && "message" in error) {
     const message = String(error.message);
     if (
-      /community_profiles|community_checkins|community_presence|schema cache/i.test(
+      /community_profiles|community_checkins|community_presence|avatar_animal|schema cache/i.test(
         message,
       )
     )
@@ -43,7 +47,7 @@ function getCommunityErrorMessage(error: unknown): string {
   if (error && typeof error === "object" && "message" in error) {
     const message = String(error.message);
     if (
-      /community_profiles|community_checkins|community_presence|schema cache/i.test(
+      /community_profiles|community_checkins|community_presence|avatar_animal|schema cache/i.test(
         message,
       )
     )
@@ -58,6 +62,7 @@ function parseCommunityProfile(value: unknown): CommunityProfile | null {
   if (
     typeof row.user_id !== "string" ||
     typeof row.handle !== "string" ||
+    !isCommunityAnimal(row.avatar_animal) ||
     typeof row.time_zone !== "string" ||
     typeof row.is_listed !== "boolean" ||
     typeof row.show_online !== "boolean"
@@ -66,6 +71,7 @@ function parseCommunityProfile(value: unknown): CommunityProfile | null {
   return {
     user_id: row.user_id,
     handle: row.handle,
+    avatar_animal: row.avatar_animal,
     time_zone: row.time_zone,
     is_listed: row.is_listed,
     show_online: row.show_online,
@@ -77,8 +83,8 @@ export function CommunityBoard() {
   const userId = auth.status === "signed-in" ? auth.user.id : null;
   const [profile, setProfile] = useState<CommunityProfile | null>(null);
   const [handle, setHandle] = useState("");
+  const [avatarAnimal, setAvatarAnimal] = useState<CommunityAnimal>("fox");
   const [isListed, setIsListed] = useState(false);
-  const [showOnline, setShowOnline] = useState(false);
   const [members, setMembers] = useState<CommunityMember[]>([]);
   const [myCheckins, setMyCheckins] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
@@ -123,7 +129,9 @@ export function CommunityBoard() {
       const [profileResult] = await Promise.all([
         client
           .from("community_profiles")
-          .select("user_id, handle, time_zone, is_listed, show_online")
+          .select(
+            "user_id, handle, avatar_animal, time_zone, is_listed, show_online",
+          )
           .eq("user_id", userId)
           .maybeSingle(),
         refreshBoard(),
@@ -135,8 +143,8 @@ export function CommunityBoard() {
       setProfile(nextProfile);
       if (nextProfile) {
         setHandle(nextProfile.handle);
+        setAvatarAnimal(nextProfile.avatar_animal);
         setIsListed(nextProfile.is_listed);
-        setShowOnline(nextProfile.show_online);
       }
     } catch (loadError) {
       setError(getCommunityErrorMessage(loadError));
@@ -153,8 +161,8 @@ export function CommunityBoard() {
     setLoading(true);
     setProfile(null);
     setHandle("");
+    setAvatarAnimal("fox");
     setIsListed(false);
-    setShowOnline(false);
     setMembers([]);
     setMyCheckins([]);
     void reload();
@@ -168,34 +176,16 @@ export function CommunityBoard() {
     };
   }, [refreshBoard, reload, userId]);
 
-  useEffect(() => {
-    if (!userId || !profile?.is_listed || !profile.show_online) return;
-    let active = true;
-    const touchPresence = async () => {
-      const { error: presenceError } = await createClient().rpc(
-        "touch_community_presence",
-      );
-      if (active && presenceError) {
-        setError(
-          "Your online indicator couldn’t be updated. Your sharing settings haven’t changed.",
-        );
-      }
-    };
-    void touchPresence();
-    const timer = window.setInterval(() => {
-      void touchPresence();
-    }, 30_000);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-    };
-  }, [profile?.is_listed, profile?.show_online, userId]);
-
   async function saveProfile(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
-    const normalizedHandle = normalizeCommunityHandle(handle);
-    if (!isValidCommunityHandle(normalizedHandle)) {
+    const normalizedHandle =
+      profile?.handle ?? normalizeCommunityHandle(handle);
+    if (!profile && !isValidCommunityHandle(normalizedHandle)) {
       setError("Use 3–20 letters, numbers, or underscores for your nickname.");
+      return;
+    }
+    if (!isCommunityAnimal(avatarAnimal)) {
+      setError("Choose one of the available animal profiles.");
       return;
     }
     if (!userId) {
@@ -208,10 +198,10 @@ export function CommunityBoard() {
     try {
       const client = createClient();
       const profileValues = {
-        handle: normalizedHandle,
+        avatar_animal: avatarAnimal,
         time_zone: getBrowserTimeZone(),
         is_listed: true,
-        show_online: showOnline,
+        show_online: true,
       };
       const { error: saveError } = profile
         ? await client
@@ -220,6 +210,7 @@ export function CommunityBoard() {
             .eq("user_id", userId)
         : await client.from("community_profiles").insert({
             user_id: userId,
+            handle: normalizedHandle,
             ...profileValues,
           });
       if (saveError) throw saveError;
@@ -229,7 +220,7 @@ export function CommunityBoard() {
       setIsListed(true);
       setNotice(profile?.is_listed ? "Settings saved." : null);
       await reload();
-      if (presenceError && showOnline) {
+      if (presenceError) {
         setError(
           "Your profile is saved, but online status could not start yet. You can still use the board.",
         );
@@ -254,7 +245,6 @@ export function CommunityBoard() {
       if (updateError) throw updateError;
       await createClient().rpc("touch_community_presence");
       setIsListed(false);
-      setShowOnline(false);
       setNotice("Profile hidden.");
       await reload();
     } catch (saveError) {
@@ -283,8 +273,8 @@ export function CommunityBoard() {
       if (deleteError) throw deleteError;
       setProfile(null);
       setHandle("");
+      setAvatarAnimal("fox");
       setIsListed(false);
-      setShowOnline(false);
       setMyCheckins([]);
       setNotice("Your community profile and check-ins have been deleted.");
       await refreshBoard();
@@ -323,40 +313,50 @@ export function CommunityBoard() {
         >
           <label className="community-field">
             Public nickname
-            <span className="community-handle-input">
-              <span aria-hidden="true">@</span>
-              <input
-                autoComplete="nickname"
-                maxLength={20}
-                value={handle}
-                onChange={(event) => {
-                  setHandle(event.target.value);
-                }}
-                placeholder="your_name"
-                aria-describedby="community-handle-help"
-              />
-            </span>
+            {profile ? (
+              <strong className="community-fixed-handle">
+                @{profile.handle}
+              </strong>
+            ) : (
+              <span className="community-handle-input">
+                <span aria-hidden="true">@</span>
+                <input
+                  autoComplete="nickname"
+                  maxLength={20}
+                  value={handle}
+                  onChange={(event) => {
+                    setHandle(event.target.value);
+                  }}
+                  placeholder="your_name"
+                  aria-describedby="community-handle-help"
+                />
+              </span>
+            )}
           </label>
           <small id="community-handle-help" className="community-field-help">
-            3–20 letters, numbers, or underscores.
+            {profile
+              ? "Your nickname is fixed after joining."
+              : "Choose 3–20 letters, numbers, or underscores."}
           </small>
-          {profile?.is_listed && (
-            <label className="community-option">
-              <input
-                type="checkbox"
-                checked={showOnline}
-                onChange={(event) => {
-                  setShowOnline(event.target.checked);
-                }}
-              />
-              <span>
-                <strong>Show when I’m online</strong>
-                <small>
-                  Optional. Your status clears after about 90 seconds.
-                </small>
-              </span>
-            </label>
-          )}
+          <fieldset className="community-animal-picker">
+            <legend>Choose your animal</legend>
+            <div className="community-animal-options">
+              {COMMUNITY_ANIMALS.map((animal) => (
+                <button
+                  aria-label={animal.label}
+                  aria-pressed={avatarAnimal === animal.id}
+                  className="community-animal-choice"
+                  key={animal.id}
+                  onClick={() => {
+                    setAvatarAnimal(animal.id);
+                  }}
+                  type="button"
+                >
+                  <span aria-hidden="true">{animal.emoji}</span>
+                </button>
+              ))}
+            </div>
+          </fieldset>
           <div className="community-form-actions">
             <button
               className="button button-primary"
@@ -477,8 +477,8 @@ export function CommunityBoard() {
             >
               <h2 id="community-profile-heading">Choose a nickname</h2>
               <p className="community-section-copy">
-                Share your weekly check-in count. Your money and exact dates
-                stay private.
+                Your nickname, animal, and Online/Offline status appear here.
+                Your money and exact dates stay private.
               </p>
               {renderProfileForm()}
             </section>
@@ -506,6 +506,7 @@ export function CommunityBoard() {
                   members[index - 1]?.checkin_days === member.checkin_days
                     ? index
                     : index + 1;
+                const animal = getCommunityAnimal(member.avatar_animal);
                 return (
                   <li className="community-member" key={member.handle}>
                     <span
@@ -514,26 +515,31 @@ export function CommunityBoard() {
                     >
                       {rank.toString().padStart(2, "0")}
                     </span>
+                    <span
+                      className="community-member-avatar"
+                      role="img"
+                      aria-label={`${animal.label} avatar`}
+                    >
+                      {animal.emoji}
+                    </span>
                     <div className="community-member-main">
                       <strong>@{member.handle}</strong>
-                      <div
-                        className="community-member-progress"
-                        aria-label={`${String(member.checkin_days)} of 7 days checked in`}
-                      >
-                        <span
-                          style={{
-                            width: `${String((member.checkin_days / 7) * 100)}%`,
-                          }}
-                        />
-                      </div>
                     </div>
                     <span className="community-member-score">
-                      {member.is_online && (
-                        <span className="community-online-indicator">
-                          <i aria-hidden="true" /> Online
-                        </span>
-                      )}
-                      <strong>{member.checkin_days}/7 days</strong>
+                      <span
+                        className={`community-online-indicator ${member.presence_shared ? (member.is_online ? "is-online" : "is-offline") : "is-hidden"}`}
+                      >
+                        <i aria-hidden="true" />
+                        {member.presence_shared
+                          ? member.is_online
+                            ? "Online"
+                            : "Offline"
+                          : "Hidden"}
+                      </span>
+                      <strong>
+                        {member.checkin_days}{" "}
+                        {member.checkin_days === 1 ? "review" : "reviews"}
+                      </strong>
                     </span>
                   </li>
                 );
@@ -556,8 +562,8 @@ export function CommunityBoard() {
             >
               <h2 id="community-profile-heading">Your profile</h2>
               <p className="community-section-copy">
-                Your nickname and weekly check-ins are public. Money and exact
-                dates stay private.
+                Your nickname, animal, and Online/Offline status are public.
+                Money and exact dates stay private.
               </p>
               {renderProfileForm()}
             </section>

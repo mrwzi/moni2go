@@ -1,12 +1,39 @@
+export const COMMUNITY_ANIMALS = [
+  { id: "fox", label: "Fox", emoji: "🦊" },
+  { id: "cat", label: "Cat", emoji: "🐱" },
+  { id: "dog", label: "Dog", emoji: "🐶" },
+  { id: "owl", label: "Owl", emoji: "🦉" },
+  { id: "bear", label: "Bear", emoji: "🐻" },
+  { id: "rabbit", label: "Rabbit", emoji: "🐰" },
+  { id: "turtle", label: "Turtle", emoji: "🐢" },
+  { id: "penguin", label: "Penguin", emoji: "🐧" },
+] as const;
+
+export type CommunityAnimal = (typeof COMMUNITY_ANIMALS)[number]["id"];
+
+export function isCommunityAnimal(value: unknown): value is CommunityAnimal {
+  return COMMUNITY_ANIMALS.some((animal) => animal.id === value);
+}
+
+export function getCommunityAnimal(value: string) {
+  return (
+    COMMUNITY_ANIMALS.find((animal) => animal.id === value) ??
+    COMMUNITY_ANIMALS[0]
+  );
+}
+
 export type CommunityMember = Readonly<{
   handle: string;
+  avatar_animal: CommunityAnimal;
   checkin_days: number;
+  presence_shared: boolean;
   is_online: boolean;
 }>;
 
 export type CommunityProfile = Readonly<{
   user_id: string;
   handle: string;
+  avatar_animal: CommunityAnimal;
   time_zone: string;
   is_listed: boolean;
   show_online: boolean;

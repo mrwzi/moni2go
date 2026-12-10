@@ -9,6 +9,7 @@ import {
 import { ThemeToggle } from "../components/shell/ThemeToggle";
 import { AuthStatus } from "../components/auth/AuthStatus";
 import { SiteFooter } from "../components/shell/SiteFooter";
+import { CommunityPresenceHeartbeat } from "../components/community/CommunityPresenceHeartbeat";
 import { hasSupabaseConfig } from "../lib/supabase/config";
 import "../styles/globals.css";
 
@@ -56,6 +57,7 @@ export default function RootLayout({
         />
       </head>
       <body>
+        {hasSupabaseConfig() && <CommunityPresenceHeartbeat />}
         <a className="skip-link" href="#main-content">
           Skip to main content
         </a>
