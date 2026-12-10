@@ -7,6 +7,22 @@ export const COMMUNITY_ANIMALS = [
   { id: "rabbit", label: "Rabbit", emoji: "🐰" },
   { id: "turtle", label: "Turtle", emoji: "🐢" },
   { id: "penguin", label: "Penguin", emoji: "🐧" },
+  { id: "lion", label: "Lion", emoji: "🦁" },
+  { id: "tiger", label: "Tiger", emoji: "🐯" },
+  { id: "elephant", label: "Elephant", emoji: "🐘" },
+  { id: "giraffe", label: "Giraffe", emoji: "🦒" },
+  { id: "monkey", label: "Monkey", emoji: "🐵" },
+  { id: "panda", label: "Panda", emoji: "🐼" },
+  { id: "koala", label: "Koala", emoji: "🐨" },
+  { id: "deer", label: "Deer", emoji: "🦌" },
+  { id: "wolf", label: "Wolf", emoji: "🐺" },
+  { id: "frog", label: "Frog", emoji: "🐸" },
+  { id: "dolphin", label: "Dolphin", emoji: "🐬" },
+  { id: "whale", label: "Whale", emoji: "🐳" },
+  { id: "hedgehog", label: "Hedgehog", emoji: "🦔" },
+  { id: "raccoon", label: "Raccoon", emoji: "🦝" },
+  { id: "otter", label: "Otter", emoji: "🦦" },
+  { id: "parrot", label: "Parrot", emoji: "🦜" },
 ] as const;
 
 export type CommunityAnimal = (typeof COMMUNITY_ANIMALS)[number]["id"];

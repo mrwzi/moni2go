@@ -353,6 +353,7 @@ export function CommunityBoard() {
                   type="button"
                 >
                   <span aria-hidden="true">{animal.emoji}</span>
+                  <small>{animal.label}</small>
                 </button>
               ))}
             </div>

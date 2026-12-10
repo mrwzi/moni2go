@@ -5700,27 +5700,70 @@ main {
 }
 
 .community-animal-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
 }
 
 .community-animal-choice {
-  display: grid;
-  width: 2.8rem;
-  height: 2.8rem;
-  place-items: center;
+  display: flex;
+  min-width: 0;
+  min-height: 5.25rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.55rem 0.25rem 0.45rem;
   border: 1px solid var(--line);
-  border-radius: 0.8rem;
-  background: var(--surface);
-  font-size: 1.35rem;
+  border-radius: 1rem;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--surface-raised) 76%, var(--surface));
   cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    transform 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.community-animal-choice > span {
+  display: grid;
+  width: 3.15rem;
+  height: 3.15rem;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--brand-soft) 64%, var(--surface));
+  font-family:
+    "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  font-size: 2.1rem;
+  line-height: 1;
+}
+
+.community-animal-choice small {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 750;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .community-animal-choice[aria-pressed="true"] {
   border-color: var(--brand);
-  background: color-mix(in srgb, var(--brand-soft) 72%, var(--surface));
-  box-shadow: inset 0 0 0 1px var(--brand);
+  background: color-mix(in srgb, var(--brand-soft) 50%, var(--surface));
+  box-shadow:
+    inset 0 0 0 1px var(--brand),
+    0 0.45rem 1.1rem color-mix(in srgb, var(--brand) 12%, transparent);
+}
+
+.community-animal-choice[aria-pressed="true"] small {
+  color: var(--brand);
+}
+
+.community-animal-choice:hover {
+  border-color: color-mix(in srgb, var(--brand) 55%, var(--line));
+  transform: translateY(-2px);
 }
 
 .community-animal-choice:focus-visible {
@@ -5834,7 +5877,7 @@ main {
   min-width: 0;
   align-items: center;
   gap: 0.65rem;
-  grid-template-columns: 2rem 2.3rem minmax(0, 1fr) auto;
+  grid-template-columns: 2rem 3.25rem minmax(0, 1fr) auto;
   padding: 0.72rem 0;
   border-top: 1px solid var(--line);
 }
@@ -5861,13 +5904,15 @@ main {
 
 .community-member-avatar {
   display: grid;
-  width: 2.15rem;
-  height: 2.15rem;
+  width: 3rem;
+  height: 3rem;
   place-items: center;
   border: 1px solid color-mix(in srgb, var(--brand) 20%, var(--line));
   border-radius: 0.7rem;
   background: color-mix(in srgb, var(--brand-soft) 55%, var(--surface-raised));
-  font-size: 1.2rem;
+  font-family:
+    "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  font-size: 1.8rem;
 }
 
 .community-member-score {
@@ -5984,7 +6029,27 @@ main {
 
   .community-member {
     gap: 0.45rem;
-    grid-template-columns: 1.35rem 2rem minmax(0, 1fr) auto;
+    grid-template-columns: 1.35rem 2.7rem minmax(0, 1fr) auto;
+  }
+
+  .community-member-avatar {
+    width: 2.5rem;
+    height: 2.5rem;
+    font-size: 1.5rem;
+  }
+
+  .community-animal-options {
+    gap: 0.45rem;
+  }
+
+  .community-animal-choice {
+    min-height: 4.8rem;
+  }
+
+  .community-animal-choice > span {
+    width: 2.7rem;
+    height: 2.7rem;
+    font-size: 1.8rem;
   }
 
   .community-member-score {
@@ -5995,6 +6060,10 @@ main {
 @media (prefers-reduced-motion: reduce) {
   .community-animal-choice {
     transition: none;
+  }
+
+  .community-animal-choice:hover {
+    transform: none;
   }
 }
 
