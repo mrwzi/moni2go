@@ -9,10 +9,10 @@ export default function CommunityPage() {
     <section className="section shell app-page community-page">
       <div className="app-page-heading">
         <p className="eyebrow">Community</p>
-        <h1>Grow your money habits together.</h1>
+        <h1>Build better habits together.</h1>
         <p>
-          A quiet little nudge to stay with your plan. Share only what you
-          choose; your money stays yours.
+          Check in after reviewing your plan. Your financial details stay
+          private.
         </p>
       </div>
       <CommunityBoard />

@@ -92,10 +92,6 @@ export function CommunityBoard() {
     () => getRecentCommunityDays(timeZone),
     [timeZone],
   );
-  const recentDaySet = useMemo(() => new Set(recentDays), [recentDays]);
-  const recentCheckinCount = myCheckins.filter((day) =>
-    recentDaySet.has(day),
-  ).length;
   const checkedInToday = myCheckins.includes(recentDays[0] ?? "");
 
   const refreshBoard = useCallback(async () => {
@@ -231,11 +227,7 @@ export function CommunityBoard() {
         "touch_community_presence",
       );
       setIsListed(true);
-      setNotice(
-        profile?.is_listed
-          ? "Your sharing settings are saved."
-          : "You’re on the community board. You can hide your profile anytime.",
-      );
+      setNotice(profile?.is_listed ? "Settings saved." : null);
       await reload();
       if (presenceError && showOnline) {
         setError(
@@ -263,9 +255,7 @@ export function CommunityBoard() {
       await createClient().rpc("touch_community_presence");
       setIsListed(false);
       setShowOnline(false);
-      setNotice(
-        "Your profile is hidden from the board. Your check-in history stays private to you.",
-      );
+      setNotice("Profile hidden.");
       await reload();
     } catch (saveError) {
       setError(friendlyCommunityError(saveError));
@@ -314,18 +304,101 @@ export function CommunityBoard() {
       const client = createClient();
       const response = await client.rpc("record_community_checkin");
       if (response.error) throw response.error;
-      const didCheckIn = response.data as unknown as boolean;
-      setNotice(
-        didCheckIn
-          ? "You’re checked in for today. One day at a time adds up."
-          : "You’ve already checked in today. Come back tomorrow.",
-      );
+      setNotice(null);
       await Promise.all([refreshBoard(), refreshCheckins()]);
     } catch (checkinError) {
       setError(friendlyCommunityError(checkinError));
     } finally {
       setCheckingIn(false);
     }
+  }
+
+  function renderProfileForm() {
+    return (
+      <>
+        <form
+          onSubmit={(event) => {
+            void saveProfile(event);
+          }}
+        >
+          <label className="community-field">
+            Public nickname
+            <span className="community-handle-input">
+              <span aria-hidden="true">@</span>
+              <input
+                autoComplete="nickname"
+                maxLength={20}
+                value={handle}
+                onChange={(event) => {
+                  setHandle(event.target.value);
+                }}
+                placeholder="your_name"
+                aria-describedby="community-handle-help"
+              />
+            </span>
+          </label>
+          <small id="community-handle-help" className="community-field-help">
+            3–20 letters, numbers, or underscores.
+          </small>
+          {profile?.is_listed && (
+            <label className="community-option">
+              <input
+                type="checkbox"
+                checked={showOnline}
+                onChange={(event) => {
+                  setShowOnline(event.target.checked);
+                }}
+              />
+              <span>
+                <strong>Show when I’m online</strong>
+                <small>
+                  Optional. Your status clears after about 90 seconds.
+                </small>
+              </span>
+            </label>
+          )}
+          <div className="community-form-actions">
+            <button
+              className="button button-primary"
+              type="submit"
+              disabled={saving}
+            >
+              {saving
+                ? "Saving…"
+                : profile?.is_listed
+                  ? "Save changes"
+                  : profile
+                    ? "Rejoin board"
+                    : "Join board"}
+            </button>
+            {profile?.is_listed && (
+              <button
+                className="button button-secondary"
+                type="button"
+                disabled={saving}
+                onClick={() => {
+                  void leaveCommunity();
+                }}
+              >
+                Hide my profile
+              </button>
+            )}
+          </div>
+        </form>
+        {profile && (
+          <button
+            className="community-delete-link"
+            type="button"
+            disabled={saving}
+            onClick={() => {
+              void removeProfile();
+            }}
+          >
+            Delete profile and check-ins
+          </button>
+        )}
+      </>
+    );
   }
 
   if (auth.status === "loading")
@@ -340,8 +413,7 @@ export function CommunityBoard() {
         <p className="eyebrow">Your money journey, your choice</p>
         <h2>Join the community</h2>
         <p>
-          Sign in to see weekly check-ins and choose whether to share a nickname
-          or your online status. Your financial details stay private.
+          Sign in to see the weekly board. Your financial details stay private.
         </p>
         <Link className="button button-primary" href="/auth">
           Sign in or create an account
@@ -354,34 +426,6 @@ export function CommunityBoard() {
 
   return (
     <div className="community-page-content">
-      {profile?.is_listed && (
-        <section className="community-hero app-card">
-          <div>
-            <p className="eyebrow">Small steps, together</p>
-            <h2>A little consistency goes a long way.</h2>
-            <p>
-              Check in when you review your plan. Compare habits—not balances,
-              income, or how often you open the app.
-            </p>
-          </div>
-          <div
-            className="community-hero-stat"
-            aria-label="Weekly check-in progress"
-          >
-            <strong>
-              {recentCheckinCount}
-              <span>/7</span>
-            </strong>
-            <small>days checked in</small>
-            <div className="community-progress-track" aria-hidden="true">
-              <span
-                style={{ width: `${String((recentCheckinCount / 7) * 100)}%` }}
-              />
-            </div>
-          </div>
-        </section>
-      )}
-
       {error && (
         <p className="community-message is-error" role="alert">
           {error}
@@ -393,220 +437,129 @@ export function CommunityBoard() {
         </p>
       )}
 
-      <div className="community-columns">
-        <section
-          className="community-settings app-card"
-          aria-labelledby="community-profile-heading"
-        >
-          <p className="eyebrow">
-            {profile?.is_listed ? "Your profile" : "Get started"}
-          </p>
-          <h2 id="community-profile-heading">
-            {profile?.is_listed
-              ? "Your community profile"
-              : "Join the weekly board"}
-          </h2>
-          <p className="community-section-copy">
-            {profile?.is_listed
-              ? "Members see your nickname and weekly check-in count—never exact dates or money."
-              : "Pick a nickname to share your weekly check-in count. Exact dates and all money details stay private."}
-          </p>
-          <form
-            onSubmit={(event) => {
-              void saveProfile(event);
-            }}
+      <div className="community-main">
+        {profile?.is_listed && (
+          <section
+            className="community-checkin-card app-card"
+            aria-labelledby="community-checkin-heading"
           >
-            <label className="community-field">
-              Public nickname
-              <span className="community-handle-input">
-                <span aria-hidden="true">@</span>
-                <input
-                  autoComplete="nickname"
-                  maxLength={20}
-                  value={handle}
-                  onChange={(event) => {
-                    setHandle(event.target.value);
-                  }}
-                  placeholder="your_name"
-                  aria-describedby="community-handle-help"
-                />
-              </span>
-            </label>
-            <small id="community-handle-help" className="community-field-help">
-              3–20 letters, numbers, or underscores. Your email and real name
-              stay private.
-            </small>
-            {profile?.is_listed && (
-              <label className="community-option">
-                <input
-                  type="checkbox"
-                  checked={showOnline}
-                  onChange={(event) => {
-                    setShowOnline(event.target.checked);
-                  }}
-                />
-                <span>
-                  <strong>Show when I’m online</strong>
-                  <small>
-                    Optional. Others can see “Online” while you’re active here;
-                    it clears within about 90 seconds.
-                  </small>
-                </span>
-              </label>
-            )}
-            <div className="community-form-actions">
-              <button
-                className="button button-primary"
-                type="submit"
-                disabled={saving}
-              >
-                {saving
-                  ? "Saving…"
-                  : profile?.is_listed
-                    ? "Save changes"
-                    : profile
-                      ? "Rejoin weekly board"
-                      : "Join weekly board"}
-              </button>
-              {profile?.is_listed && (
-                <button
-                  className="button button-secondary"
-                  type="button"
-                  disabled={saving}
-                  onClick={() => {
-                    void leaveCommunity();
-                  }}
-                >
-                  Hide my profile
-                </button>
-              )}
+            <div className="community-checkin-content">
+              <h2 id="community-checkin-heading">
+                {checkedInToday
+                  ? "You’re checked in today"
+                  : "Reviewed your plan today?"}
+              </h2>
+              <p>Check in once a day after reviewing your plan.</p>
             </div>
-          </form>
-          {profile && (
             <button
-              className="community-delete-link"
+              className="button button-primary community-checkin-button"
               type="button"
-              disabled={saving}
+              disabled={checkingIn || checkedInToday}
               onClick={() => {
-                void removeProfile();
+                void checkIn();
               }}
             >
-              Delete profile and check-ins
+              {checkingIn
+                ? "Saving…"
+                : checkedInToday
+                  ? "Checked in"
+                  : "Check in today"}
             </button>
+          </section>
+        )}
+
+        {!profile?.is_listed && (
+          <details className="community-settings-disclosure" open>
+            <summary>Join the community board</summary>
+            <section
+              className="community-settings app-card"
+              aria-labelledby="community-profile-heading"
+            >
+              <h2 id="community-profile-heading">Choose a nickname</h2>
+              <p className="community-section-copy">
+                Share your weekly check-in count. Your money and exact dates
+                stay private.
+              </p>
+              {renderProfileForm()}
+            </section>
+          </details>
+        )}
+
+        <section
+          className="community-leaderboard app-card"
+          aria-labelledby="community-board-heading"
+        >
+          <div className="community-card-heading">
+            <h2 id="community-board-heading">This week’s board</h2>
+            <span className="community-member-count">
+              {members.length} {members.length === 1 ? "member" : "members"}
+            </span>
+          </div>
+          {members.length > 0 ? (
+            <ol className="community-member-list">
+              {members.map((member, index) => {
+                const rank =
+                  index > 0 &&
+                  members[index - 1]?.checkin_days === member.checkin_days
+                    ? index
+                    : index + 1;
+                return (
+                  <li className="community-member" key={member.handle}>
+                    <span
+                      className="community-rank"
+                      aria-label={`Rank ${String(rank)}`}
+                    >
+                      {rank.toString().padStart(2, "0")}
+                    </span>
+                    <div className="community-member-main">
+                      <strong>@{member.handle}</strong>
+                      <div
+                        className="community-member-progress"
+                        aria-label={`${String(member.checkin_days)} of 7 days checked in`}
+                      >
+                        <span
+                          style={{
+                            width: `${String((member.checkin_days / 7) * 100)}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                    <span className="community-member-score">
+                      {member.is_online && (
+                        <span className="community-online-indicator">
+                          <i aria-hidden="true" /> Online
+                        </span>
+                      )}
+                      <strong>{member.checkin_days}/7 days</strong>
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          ) : (
+            <div className="community-empty-state">
+              <strong>No one’s checked in yet.</strong>
+              <p>Your weekly check-ins will show up here.</p>
+            </div>
           )}
         </section>
 
-        <div className="community-board-column">
-          {profile?.is_listed && (
+        {profile?.is_listed && (
+          <details className="community-settings-disclosure">
+            <summary>Sharing settings</summary>
             <section
-              className="community-checkin-card app-card"
-              aria-labelledby="community-checkin-heading"
+              className="community-settings app-card"
+              aria-labelledby="community-profile-heading"
             >
-              <div className="community-card-heading">
-                <div>
-                  <p className="eyebrow">Today</p>
-                  <h2 id="community-checkin-heading">
-                    Did you review your plan?
-                  </h2>
-                </div>
-                <span className="community-checkin-mark" aria-hidden="true">
-                  ✓
-                </span>
-              </div>
-              <p>
-                Mark one check-in for today. You can check in once each day;
-                logging in more won’t add points.
+              <h2 id="community-profile-heading">Your profile</h2>
+              <p className="community-section-copy">
+                Your nickname and weekly check-ins are public. Money and exact
+                dates stay private.
               </p>
-              <button
-                className="button button-primary community-checkin-button"
-                type="button"
-                disabled={checkingIn || checkedInToday}
-                onClick={() => {
-                  void checkIn();
-                }}
-              >
-                {checkingIn
-                  ? "Saving check-in…"
-                  : checkedInToday
-                    ? "Checked in today"
-                    : "Mark today’s check-in"}
-              </button>
+              {renderProfileForm()}
             </section>
-          )}
-
-          <section
-            className="community-leaderboard app-card"
-            aria-labelledby="community-board-heading"
-          >
-            <div className="community-card-heading">
-              <div>
-                <p className="eyebrow">The last 7 days</p>
-                <h2 id="community-board-heading">Community board</h2>
-              </div>
-              <span className="community-member-count">
-                {members.length > 0
-                  ? `${String(members.length)} ${members.length === 1 ? "member" : "members"}`
-                  : "Ready for members"}
-              </span>
-            </div>
-            <p className="community-section-copy">
-              Ranked by plan-review days in the last 7 days. Ties share the same
-              score; check-ins are self-reported.
-            </p>
-            {members.length > 0 ? (
-              <ol className="community-member-list">
-                {members.map((member, index) => {
-                  const rank =
-                    index > 0 &&
-                    members[index - 1]?.checkin_days === member.checkin_days
-                      ? index
-                      : index + 1;
-                  return (
-                    <li className="community-member" key={member.handle}>
-                      <span
-                        className="community-rank"
-                        aria-label={`Rank ${String(rank)}`}
-                      >
-                        {rank.toString().padStart(2, "0")}
-                      </span>
-                      <div className="community-member-main">
-                        <strong>@{member.handle}</strong>
-                        <div
-                          className="community-member-progress"
-                          aria-label={`${String(member.checkin_days)} of 7 days checked in`}
-                        >
-                          <span
-                            style={{
-                              width: `${String((member.checkin_days / 7) * 100)}%`,
-                            }}
-                          />
-                        </div>
-                      </div>
-                      <span className="community-member-score">
-                        {member.is_online && (
-                          <span className="community-online-indicator">
-                            <i aria-hidden="true" /> Online
-                          </span>
-                        )}
-                        <strong>{member.checkin_days}/7 days</strong>
-                      </span>
-                    </li>
-                  );
-                })}
-              </ol>
-            ) : (
-              <div className="community-empty-state">
-                <span aria-hidden="true">✦</span>
-                <strong>The board is ready.</strong>
-                <p>Weekly plan-review check-ins will appear here.</p>
-              </div>
-            )}
-            <p className="community-board-footnote">
-              Your profile is optional. You can hide or delete it whenever you
-              like.
-            </p>
-          </section>
-        </div>
+          </details>
+        )}
       </div>
     </div>
   );
