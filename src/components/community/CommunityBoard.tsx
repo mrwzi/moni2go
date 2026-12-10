@@ -449,7 +449,7 @@ export function CommunityBoard() {
                   ? "You’re checked in today"
                   : "Reviewed your plan today?"}
               </h2>
-              <p>Check in once a day after reviewing your plan.</p>
+              <p>No purchase needed. Check in after reviewing your plan.</p>
             </div>
             <button
               className="button button-primary community-checkin-button"
@@ -495,6 +495,9 @@ export function CommunityBoard() {
               {members.length} {members.length === 1 ? "member" : "members"}
             </span>
           </div>
+          <p className="community-section-copy">
+            Plan reviews count—not purchases or sign-ins.
+          </p>
           {members.length > 0 ? (
             <ol className="community-member-list">
               {members.map((member, index) => {
