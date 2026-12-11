@@ -1,8 +1,10 @@
 import { createClient } from "../supabase/client";
+import { hasSupabaseConfig } from "../supabase/config";
 
 export type CommunityHabit = "plan_review" | "money_recorded";
 
 export function recordCommunityHabit(habit: CommunityHabit): void {
+  if (!hasSupabaseConfig()) return;
   const client = createClient();
   void client.auth
     .getSession()
