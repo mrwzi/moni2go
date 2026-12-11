@@ -300,9 +300,6 @@ test("requires explicit accounts, keeps account effects accurate, and orders sam
     refreshedHistory.getByRole("listitem").filter({ hasText: "Card payment" }),
   ).toContainText("$10.00");
   await chooseMoneyOption(page, "Filter by account", "BMO · Credit card");
-  await refreshedHistory
-    .locator(".transaction-history-adjustments summary")
-    .click();
   await expect(refreshedHistory.getByRole("listitem")).toHaveCount(3);
 });
 
@@ -1040,7 +1037,6 @@ test("records money in and money out against an existing account", async ({
     await page.getByRole("button", { name: "Save", exact: true }).click();
   }
   const history = page.getByRole("region", { name: "Recent transactions" });
-  await history.locator(".transaction-history-adjustments summary").click();
   await expect(history.getByRole("listitem")).toHaveCount(4);
   await expect(history.getByText("Weekly supermarket trip")).toBeVisible();
 
@@ -1607,9 +1603,13 @@ test("edits an older loan payment after normal same-day activity but protects a 
   await move.getByRole("button", { name: "Save", exact: true }).click();
 
   const history = page.getByRole("region", { name: "Recent transactions" });
+  const showAllActivity = history.getByRole("button", {
+    name: /Show all activity/,
+  });
+  if (await showAllActivity.isVisible()) await showAllActivity.click();
   const loanPayment = history
     .getByRole("listitem")
-    .filter({ hasText: "BMO → UW" });
+    .filter({ hasText: "BMO · Chequing → UW · Student loan" });
   await loanPayment
     .getByRole("button", {
       name: "More actions for Card or loan payment transaction",
@@ -1639,14 +1639,14 @@ test("edits an older loan payment after normal same-day activity but protects a 
 
   await history
     .getByRole("listitem")
-    .filter({ hasText: "BMO → UW" })
+    .filter({ hasText: "BMO · Chequing → UW · Student loan" })
     .getByRole("button", {
       name: "More actions for Card or loan payment transaction",
     })
     .click();
   await history
     .getByRole("listitem")
-    .filter({ hasText: "BMO → UW" })
+    .filter({ hasText: "BMO · Chequing → UW · Student loan" })
     .getByRole("menuitem", { name: "Edit" })
     .click();
   edit = page.getByRole("dialog", { name: "Edit transaction" });

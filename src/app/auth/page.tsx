@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AuthForm } from "../../components/auth/AuthForm";
+import { AuthEntry } from "../../components/auth/AuthEntry";
 import { hasSupabaseConfig } from "../../lib/supabase/config";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -36,18 +36,10 @@ export default function AuthPage() {
           No bank connection required · Explore with example numbers first
         </p>
       </div>
-      <div className="auth-entry">
-        <div className="auth-entry-heading">
-          <p className="eyebrow">Welcome to moni2go</p>
-          <h2>Make it yours.</h2>
-          <p>
-            Sign in or create an account to keep your private money picture
-            available across devices.
-          </p>
-        </div>
-        {hasSupabaseConfig() ? (
-          <AuthForm />
-        ) : (
+      {hasSupabaseConfig() ? (
+        <AuthEntry />
+      ) : (
+        <div className="auth-entry">
           <div className="auth-panel setup-panel">
             <h2>Cloud accounts are not configured yet</h2>
             <p>
@@ -58,8 +50,8 @@ export default function AuthPage() {
               Try a demo
             </Link>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </section>
   );
 }
